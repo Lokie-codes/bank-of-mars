@@ -1,0 +1,280 @@
+openapi: 3.0.3
+info:
+  title: Bank of Mars API
+  version: 1.0.0
+  description: |
+    Core banking API for Bank of Mars. Money is integer minor units (1 Sol = 100 centi-sols).
+    Earth transfers are async (202 Accepted). All money POSTs require Idempotency-Key.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local Docker Compose
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12 }
+                phone: { type: string }
+      responses:
+        '201': { description: Registered (KYC pending) }
+        '409': { description: Email already registered }
+  /auth/login:
+    post:
+      summary: Login, returns JWT access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string }
+                  expiresInSeconds: { type: integer }
+  /onboarding/kyc:
+    post:
+      summary: Submit KYC profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, dob, address, docType, docNumber]
+              properties:
+                fullName: { type: string }
+                dob: { type: string, format: date }
+                address: { type: string }
+                docType: { type: string, enum: [PASSPORT, NATIONAL_ID, DRIVER_LICENCE] }
+                docNumber: { type: string }
+      responses:
+        '202': { description: KYC submitted for verification }
+  /accounts:
+    get:
+      summary: List my accounts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Account' }
+    post:
+      summary: Open an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [CHECKING, SAVINGS] }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+  /accounts/{id}/ledger:
+    get:
+      summary: Cursor-paginated ledger entries for an account
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 100 } }
+      responses:
+        '200': { description: OK }
+  /transfers:
+    post:
+      summary: Internal Mars-to-Mars transfer (instant)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferRequest' }
+      responses:
+        '201':
+          description: Settled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '409': { description: Idempotency key reused with different body }
+        '422': { description: Insufficient funds / limit exceeded }
+    get:
+      summary: List my transfers (cursor paginated)
+      responses:
+        '200': { description: OK }
+  /transfers/earth:
+    post:
+      summary: Transfer to Earth (async settlement)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromAccountId, toEarthAccount, amountMinor]
+              properties:
+                fromAccountId: { type: string }
+                toEarthAccount: { type: string }
+                amountMinor: { type: integer, minimum: 1 }
+                currency: { type: string, default: MCR }
+                note: { type: string }
+      responses:
+        '202':
+          description: Accepted for Earth settlement (not yet settled)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+  /transfers/{id}:
+    get:
+      summary: Get transfer with journey timeline
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+  /transfers/{id}/reverse:
+    post:
+      summary: Reverse a settled transfer (creates compensating entries)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Reversal created }
+  /cards:
+    post:
+      summary: Issue a card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, kind]
+              properties:
+                accountId: { type: string }
+                kind: { type: string, enum: [VIRTUAL, PHYSICAL] }
+      responses:
+        '201': { description: Created }
+    get:
+      summary: List my cards
+      responses:
+        '200': { description: OK }
+  /cards/{id}/freeze:
+    post:
+      summary: Freeze a card
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Frozen }
+  /cards/{id}/unfreeze:
+    post:
+      summary: Unfreeze a card
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Unfrozen }
+  /earth-link/status:
+    get:
+      summary: Earth link status + blackout calendar
+      responses:
+        '200': { description: OK }
+  /earth-link/latency:
+    get:
+      summary: Recent latency metrics (for charts)
+      responses:
+        '200': { description: OK }
+  /admin/earth-queue:
+    get:
+      summary: Ops view of Earth settlement queue (OPS/ADMIN)
+      responses:
+        '200': { description: OK }
+  /admin/earth-queue/{id}/retry:
+    post:
+      summary: Manually retry a settlement (audited)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '202': { description: Retry queued }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Account:
+      type: object
+      properties:
+        id: { type: string }
+        iban: { type: string }
+        type: { type: string }
+        currency: { type: string }
+        status: { type: string }
+        balanceMinor: { type: integer, format: int64 }
+    TransferRequest:
+      type: object
+      required: [fromAccountId, toAccountId, amountMinor]
+      properties:
+        fromAccountId: { type: string }
+        toAccountId: { type: string }
+        amountMinor: { type: integer, minimum: 1 }
+        currency: { type: string, default: MCR }
+        note: { type: string }
+    Transfer:
+      type: object
+      properties:
+        transferId: { type: string }
+        status:
+          type: string
+          enum: [INITIATED, QUEUED_FOR_EARTH, IN_TRANSIT, EARTH_RECEIVED, SETTLED, FAILED, REVERSED, DEAD_LETTER]
+        amountMinor: { type: integer, format: int64 }
+        currency: { type: string }
+        fxRate: { type: string }
+        valueDate: { type: string, format: date }
+        estimatedSettlement: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            traceId: { type: string }
