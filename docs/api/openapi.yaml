@@ -3,8 +3,10 @@ info:
   title: Bank of Mars API
   version: 1.0.0
   description: |
-    Core banking API for Bank of Mars. Money is integer minor units (1 Sol = 100 centi-sols).
-    Earth transfers are async (202 Accepted). All money POSTs require Idempotency-Key.
+    Core banking API for Bank of Mars. Money is integer minor units (1 Ares = 100 cents).
+    Interplanetary transfers (Mars<->Earth, both directions) are async (202 Accepted).
+    All money POSTs require Idempotency-Key. Time is exposed in UTC, MTC and MSD;
+    transfers carry an explicit Mars Sol Date value date.
 servers:
   - url: http://localhost:8080/api/v1
     description: Local Docker Compose
@@ -133,7 +135,7 @@ paths:
         '200': { description: OK }
   /transfers/earth:
     post:
-      summary: Transfer to Earth (async settlement)
+      summary: Transfer from Mars to Earth (async settlement)
       parameters:
         - name: Idempotency-Key
           in: header
@@ -150,11 +152,38 @@ paths:
                 fromAccountId: { type: string }
                 toEarthAccount: { type: string }
                 amountMinor: { type: integer, minimum: 1 }
-                currency: { type: string, default: MCR }
+                currency: { type: string, default: ARS }
                 note: { type: string }
       responses:
         '202':
           description: Accepted for Earth settlement (not yet settled)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+  /transfers/earth-to-mars:
+    post:
+      summary: Transfer from Earth to Mars — the family flow (async settlement)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromFundingInstrumentId, toAccountId, amountMinor]
+              properties:
+                fromFundingInstrumentId: { type: string, description: Earth-side mapped funding instrument }
+                toAccountId: { type: string, description: Mars recipient account }
+                amountMinor: { type: integer, minimum: 1 }
+                currency: { type: string, default: ARS }
+                note: { type: string }
+      responses:
+        '202':
+          description: Accepted for interplanetary settlement
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
@@ -169,6 +198,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
+  /transfers/{id}/journey:
+    get:
+      summary: Parcel-style journey view — per-leg ETAs, light-time remaining, queue position
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
   /transfers/{id}/reverse:
     post:
       summary: Reverse a settled transfer (creates compensating entries)
@@ -223,6 +259,45 @@ paths:
       summary: Recent latency metrics (for charts)
       responses:
         '200': { description: OK }
+  /earth-link/conjunction:
+    get:
+      summary: Next solar conjunction blackout window + countdown (from the conjunction calendar)
+      responses:
+        '200': { description: OK }
+  /time/now:
+    get:
+      summary: Current time on both planets — UTC, MTC, MSD, colony-local mean times
+      responses:
+        '200': { description: OK }
+  /status:
+    get:
+      summary: Public status page (unauthenticated) — link state, settlement p95, queue depth, reconciliation proof
+      security: []
+      responses:
+        '200': { description: OK }
+  /atm/withdrawals:
+    post:
+      summary: Offline-signed ATM withdrawal authorisation (queued until connectivity returns)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cardId, accountId, amountMinor, signedPayload, terminalId]
+              properties:
+                cardId: { type: string }
+                accountId: { type: string }
+                amountMinor: { type: integer, minimum: 1 }
+                signedPayload: { type: string, description: Card-signed offline authorisation }
+                terminalId: { type: string }
+      responses:
+        '202': { description: Authorised offline; pending sync to ledger }
+  /atm/withdrawals/sync:
+    post:
+      summary: Replay channel — terminals submit queued offline withdrawals for ledger posting and reconciliation
+      responses:
+        '200': { description: Sync results per withdrawal }
   /admin/earth-queue:
     get:
       summary: Ops view of Earth settlement queue (OPS/ADMIN)
@@ -255,20 +330,28 @@ components:
         fromAccountId: { type: string }
         toAccountId: { type: string }
         amountMinor: { type: integer, minimum: 1 }
-        currency: { type: string, default: MCR }
+        currency: { type: string, default: ARS }
         note: { type: string }
     Transfer:
       type: object
       properties:
         transferId: { type: string }
+        direction:
+          type: string
+          enum: [MARS_TO_MARS, MARS_TO_EARTH, EARTH_TO_MARS]
         status:
           type: string
           enum: [INITIATED, QUEUED_FOR_EARTH, IN_TRANSIT, EARTH_RECEIVED, SETTLED, FAILED, REVERSED, DEAD_LETTER]
         amountMinor: { type: integer, format: int64 }
         currency: { type: string }
         fxRate: { type: string }
-        valueDate: { type: string, format: date }
-        estimatedSettlement: { type: string, format: date-time }
+        valueDate: { type: string, format: date, description: Earth business date (UTC calendar) }
+        msdValueDate: { type: integer, format: int64, description: Mars Sol Date value date }
+        eta:
+          type: object
+          properties:
+            earth: { type: string, format: date-time }
+            mars: { type: string, description: 'e.g. "sol 412, 18:26 MTC"' }
     Error:
       type: object
       properties:

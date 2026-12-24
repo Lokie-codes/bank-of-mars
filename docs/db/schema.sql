@@ -1,5 +1,5 @@
 -- Bank of Mars — PostgreSQL 16 schema (Flyway V1 baseline)
--- Money is ALWAYS integer minor units (1 Sol = 100 centi-sols). Never float.
+-- Money is ALWAYS integer minor units (1 Ares = 100 cents). Never float.
 -- Ledger entries are immutable: no UPDATE/DELETE grants in production.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -10,9 +10,11 @@ CREATE TABLE users (
     email           CITEXT UNIQUE NOT NULL,
     phone           TEXT UNIQUE,
     password_hash   TEXT NOT NULL,               -- Argon2id
+    residence       TEXT NOT NULL DEFAULT 'MARS'
+                    CHECK (residence IN ('MARS','EARTH')),   -- two-sided bank: colonists + Earth families
     status          TEXT NOT NULL DEFAULT 'PENDING_KYC'
                     CHECK (status IN ('PENDING_KYC','ACTIVE','SUSPENDED','CLOSED')),
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),     -- UTC instant (Rule 1)
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -34,10 +36,10 @@ CREATE TABLE kyc_profiles (
 CREATE TABLE accounts (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID REFERENCES users(id),   -- NULL for system accounts
-    iban            TEXT UNIQUE NOT NULL,        -- e.g. MCR-MARS-0001-XXXX
+    iban            TEXT UNIQUE NOT NULL,        -- e.g. ARS-MARS-0001-XXXX
     type            TEXT NOT NULL CHECK (type IN
                     ('CHECKING','SAVINGS','EARTH_CLEARING','SUSPENSE','FEE_INCOME','CARD_CLEARING')),
-    currency        CHAR(3) NOT NULL DEFAULT 'MCR',
+    currency        CHAR(3) NOT NULL DEFAULT 'ARS',
     status          TEXT NOT NULL DEFAULT 'ACTIVE'
                     CHECK (status IN ('ACTIVE','FROZEN','CLOSED')),
     balance_minor   BIGINT NOT NULL DEFAULT 0,   -- cache; reconcilable to ledger
@@ -51,7 +53,7 @@ CREATE TABLE ledger_entries (
     transfer_id     UUID,                        -- FK added after transfers table
     side            TEXT NOT NULL CHECK (side IN ('DEBIT','CREDIT')),
     amount_minor    BIGINT NOT NULL CHECK (amount_minor > 0),
-    currency        CHAR(3) NOT NULL DEFAULT 'MCR',
+    currency        CHAR(3) NOT NULL DEFAULT 'ARS',
     memo            TEXT,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -66,14 +68,17 @@ CREATE TABLE transfers (
     to_earth_account TEXT,                          -- external Earth account ref
     amount_minor    BIGINT NOT NULL CHECK (amount_minor > 0),
     fee_minor       BIGINT NOT NULL DEFAULT 0 CHECK (fee_minor >= 0),
-    currency        CHAR(3) NOT NULL DEFAULT 'MCR',
+    currency        CHAR(3) NOT NULL DEFAULT 'ARS',
+    direction       TEXT NOT NULL DEFAULT 'MARS_TO_MARS'
+                    CHECK (direction IN ('MARS_TO_MARS','MARS_TO_EARTH','EARTH_TO_MARS')),
     kind            TEXT NOT NULL CHECK (kind IN ('INTERNAL','EARTH','SCHEDULED','REVERSAL')),
     status          TEXT NOT NULL CHECK (status IN
                     ('INITIATED','QUEUED_FOR_EARTH','IN_TRANSIT','EARTH_RECEIVED',
                      'SETTLED','FAILED','REVERSED','DEAD_LETTER')),
     idempotency_key TEXT NOT NULL,
-    value_date      DATE NOT NULL,                  -- Mars sol date
-    fx_rate         NUMERIC(18,8),                  -- snapshot for Earth transfers
+    value_date      DATE NOT NULL,                  -- Earth business date (UTC calendar)
+    msd_value_date  BIGINT NOT NULL,                -- Mars Sol Date value date (Rule 2)
+    fx_rate         NUMERIC(18,8),                  -- snapshot for interplanetary transfers
     reversal_of     UUID REFERENCES transfers(id),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -88,6 +93,7 @@ CREATE TABLE earth_settlements (
     transfer_id     UUID NOT NULL UNIQUE REFERENCES transfers(id),
     state           TEXT NOT NULL CHECK (state IN
                     ('QUEUED','IN_TRANSIT','EARTH_RECEIVED','SETTLED','FAILED','DEAD_LETTER')),
+    priority        INT NOT NULL DEFAULT 50,        -- lower = drained first (family transfers before bulk payroll)
     attempts        INT NOT NULL DEFAULT 0,
     next_retry_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     earth_ref       TEXT UNIQUE,                    -- dedupe key at Earth bank
@@ -105,9 +111,46 @@ CREATE TABLE earth_link_windows (
     reason          TEXT
 );
 
+-- Conjunction calendar: seeded from real, published astronomical conjunction
+-- windows (predicted decades ahead). Data, not code (Rule 6). Ops-editable, audited.
+CREATE TABLE conjunction_calendar (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conjunction_at  TIMESTAMPTZ NOT NULL UNIQUE,    -- exact Earth-Mars-Sun alignment
+    blackout_start  TIMESTAMPTZ NOT NULL,
+    blackout_end    TIMESTAMPTZ NOT NULL,           -- typically ~14 days
+    source          TEXT NOT NULL DEFAULT 'PUBLISHED_EPHEMERIS',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ============ ATM & offline banking (P8: the outpost rule) ============
+CREATE TABLE offline_quotas (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    card_id         UUID NOT NULL REFERENCES cards(id),
+    sol_date        BIGINT NOT NULL,                -- MSD the quota applies to
+    remaining_minor BIGINT NOT NULL CHECK (remaining_minor >= 0),
+    synced_at       TIMESTAMPTZ NOT NULL,           -- last time the ATM/terminal refreshed
+    UNIQUE (card_id, sol_date)
+);
+
+CREATE TABLE atm_withdrawals (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    card_id         UUID NOT NULL REFERENCES cards(id),
+    account_id      UUID NOT NULL REFERENCES accounts(id),
+    amount_minor    BIGINT NOT NULL CHECK (amount_minor > 0),
+    currency        CHAR(3) NOT NULL DEFAULT 'ARS',
+    quota_snapshot  BIGINT NOT NULL,                -- quota at authorisation time
+    signed_payload  TEXT NOT NULL,                  -- card-signed offline authorisation
+    status          TEXT NOT NULL DEFAULT 'OFFLINE_AUTHORISED'
+                    CHECK (status IN ('OFFLINE_AUTHORISED','SYNCED','RECONCILED','REJECTED')),
+    terminal_id     TEXT NOT NULL,
+    authorised_at   TIMESTAMPTZ NOT NULL,           -- terminal clock (UTC instant)
+    synced_at       TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE exchange_rates (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    base_currency   CHAR(3) NOT NULL DEFAULT 'MCR',
+    base_currency   CHAR(3) NOT NULL DEFAULT 'ARS',
     quote_currency  CHAR(3) NOT NULL DEFAULT 'USD',
     rate            NUMERIC(18,8) NOT NULL,
     effective_at    TIMESTAMPTZ NOT NULL,
@@ -134,7 +177,7 @@ CREATE TABLE card_transactions (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     card_id         UUID NOT NULL REFERENCES cards(id),
     amount_minor    BIGINT NOT NULL CHECK (amount_minor > 0),
-    currency        CHAR(3) NOT NULL DEFAULT 'MCR',
+    currency        CHAR(3) NOT NULL DEFAULT 'ARS',
     status          TEXT NOT NULL CHECK (status IN ('AUTHORISED','CAPTURED','DECLINED','REVERSED')),
     auth_code       TEXT,
     merchant        TEXT,
@@ -195,7 +238,7 @@ CREATE TABLE notifications (
 
 -- ============ Seed: system accounts ============
 INSERT INTO accounts (iban, type, currency, status) VALUES
-  ('MCR-SYS-EARTH-CLEARING', 'EARTH_CLEARING', 'MCR', 'ACTIVE'),
-  ('MCR-SYS-SUSPENSE',       'SUSPENSE',       'MCR', 'ACTIVE'),
-  ('MCR-SYS-FEE-INCOME',     'FEE_INCOME',     'MCR', 'ACTIVE'),
-  ('MCR-SYS-CARD-CLEARING',  'CARD_CLEARING',  'MCR', 'ACTIVE');
+  ('ARS-SYS-EARTH-CLEARING', 'EARTH_CLEARING', 'ARS', 'ACTIVE'),
+  ('ARS-SYS-SUSPENSE',       'SUSPENSE',       'ARS', 'ACTIVE'),
+  ('ARS-SYS-FEE-INCOME',     'FEE_INCOME',     'ARS', 'ACTIVE'),
+  ('ARS-SYS-CARD-CLEARING',  'CARD_CLEARING',  'ARS', 'ACTIVE');
