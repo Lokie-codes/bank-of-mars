@@ -1,89 +1,206 @@
 openapi: 3.0.3
 info:
-  title: Bank of Mars API
-  version: 1.0.0
+  title: Bank of Mars Core Banking API
+  version: 2.0.0-design
   description: |
-    Core banking API for Bank of Mars. Money is integer minor units (1 Ares = 100 cents).
-    Interplanetary transfers (Mars<->Earth, both directions) are async (202 Accepted).
-    All money POSTs require Idempotency-Key. Time is exposed in UTC, MTC and MSD;
-    transfers carry an explicit Mars Sol Date value date.
+    v1 MVP core banking API contract (design-stage — no running server yet).
+    - Currency: **MRS** (Ares) — explicitly **non-ISO 4217** private ticker (avoids ARS Argentine Peso collision).
+    - Money: flat integer minor units (`amountMinor` int64; 1 MRS = 100 cents). Never floating-point.
+    - Time: UTC RFC 3339 instants + explicit `valueDate` (Earth UTC date) + `msdValueDate` (integer Mars Sol Date, Allison & McEwen 2000).
+    - Interplanetary transfers (Mars<->Earth) are asynchronous (`202 Accepted`) with structured parcel-style ETAs.
+    - Every money-moving POST requires `Idempotency-Key` (user-scoped, >= 30-day TTL to survive 14-sol conjunctions).
+    - Privileged ops actions require a mandatory `reason` and, where specified, four-eyes maker-checker approval.
+    - **Deliberately deferred to Phase 2 (see ADR-012):** cards, offline ATM/EMV terminals, batch payroll files, webhooks, KYC vendor callbacks, and PDF exports.
 servers:
   - url: http://localhost:8080/api/v1
-    description: Local Docker Compose
+    description: Local Docker Compose (planned Phase 0)
+  - url: https://sandbox.bankofmars.example/api/v1
+    description: Sandbox with virtual-clock conjunction simulation (planned Phase 2)
+tags:
+  - name: Public
+  - name: Auth
+  - name: Accounts
+  - name: Transfers
+  - name: Link & Time
+  - name: Notifications
+  - name: Admin
 security:
   - bearerAuth: []
+
 paths:
+  # ==================== PUBLIC ====================
+  /status:
+    get:
+      tags: [Public]
+      operationId: getPublicStatus
+      summary: Unauthenticated status & conjunction-aware reconciliation proof
+      security: []
+      responses:
+        '200':
+          description: Current link status, windowed SLOs, queue depth, and bilateral reconciliation certificate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicStatus' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /time/now:
+    get:
+      tags: [Link & Time]
+      operationId: getCurrentTime
+      summary: Authoritative dual-planet clock (UTC, MTC, MSD, colony LMSTs) for client calibration
+      security: []
+      responses:
+        '200':
+          description: Current instants on Earth and Mars
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DualPlanetTime' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /earth-link/status:
+    get:
+      tags: [Link & Time]
+      operationId: getEarthLinkStatus
+      summary: Current deep-space link state, distance, one-way light time, and active moratorium
+      security: []
+      responses:
+        '200':
+          description: Link status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EarthLinkStatus' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /earth-link/conjunction:
+    get:
+      tags: [Link & Time]
+      operationId: getNextConjunction
+      summary: Upcoming solar conjunction moratorium windows from JPL-seeded calendar
+      security: []
+      responses:
+        '200':
+          description: Conjunction windows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConjunctionWindowList' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /track/{shareToken}:
+    get:
+      tags: [Public]
+      operationId: trackSharedTransfer
+      summary: Read-only recipient tracking view (no account identifiers or PII exposed)
+      security: []
+      parameters:
+        - name: shareToken
+          in: path
+          required: true
+          schema: { type: string, minLength: 32, maxLength: 128 }
+      responses:
+        '200':
+          description: Sanitized parcel-style journey view
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferJourney' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  # ==================== AUTH ====================
   /auth/register:
     post:
-      summary: Register a new user
+      tags: [Auth]
+      operationId: registerUser
+      summary: Register a Mars colonist or Earth-family sender (anti-enumeration response)
+      security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string, minLength: 12 }
-                phone: { type: string }
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
       responses:
-        '201': { description: Registered (KYC pending) }
-        '409': { description: Email already registered }
+        '202':
+          description: Accepted (uniform response to prevent email enumeration)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcceptedMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /auth/login:
     post:
-      summary: Login, returns JWT access token
+      tags: [Auth]
+      operationId: loginUser
+      summary: Authenticate and receive short-lived JWT access token + rotating refresh token
+      security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: { type: string }
-                password: { type: string }
+            schema: { $ref: '#/components/schemas/LoginRequest' }
       responses:
         '200':
-          description: OK
+          description: Authenticated
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  accessToken: { type: string }
-                  expiresInSeconds: { type: integer }
-  /onboarding/kyc:
+              schema: { $ref: '#/components/schemas/AuthTokenResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '423': { $ref: '#/components/responses/Locked' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/refresh:
     post:
-      summary: Submit KYC profile
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Rotate refresh token (reuse of a rotated token revokes the entire token family)
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [fullName, dob, address, docType, docNumber]
+              required: [refreshToken]
               properties:
-                fullName: { type: string }
-                dob: { type: string, format: date }
-                address: { type: string }
-                docType: { type: string, enum: [PASSPORT, NATIONAL_ID, DRIVER_LICENCE] }
-                docNumber: { type: string }
+                refreshToken: { type: string, minLength: 32, maxLength: 512 }
       responses:
-        '202': { description: KYC submitted for verification }
+        '200':
+          description: Rotated token pair
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokenResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutUser
+      summary: Revoke current refresh token family
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ==================== ACCOUNTS & LEDGER ====================
   /accounts:
     get:
-      summary: List my accounts
+      tags: [Accounts]
+      operationId: listAccounts
+      summary: List accounts owned by authenticated user
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
       responses:
         '200':
-          description: OK
+          description: Paginated accounts
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Account' }
+              schema: { $ref: '#/components/schemas/AccountPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
     post:
-      summary: Open an account
+      tags: [Accounts]
+      operationId: openAccount
+      summary: Open a checking or savings account (requires ACTIVE KYC status)
       requestBody:
         required: true
         content:
@@ -99,265 +216,953 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /accounts/{id}:
+    get:
+      tags: [Accounts]
+      operationId: getAccount
+      summary: Get account details (owner or AUDITOR/ADMIN only)
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      responses:
+        '200':
+          description: Account details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /accounts/{id}/ledger:
     get:
-      summary: Cursor-paginated ledger entries for an account
+      tags: [Accounts]
+      operationId: getAccountLedger
+      summary: Sequence-cursor paginated immutable ledger entries (owner or AUDITOR/ADMIN)
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
-        - { name: cursor, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 100 } }
+        - { $ref: '#/components/parameters/ResourceId' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
       responses:
-        '200': { description: OK }
-  /transfers:
+        '200':
+          description: Ledger entries ordered by authoritative sequence
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LedgerEntryPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /funding-instruments:
+    get:
+      tags: [Accounts]
+      operationId: listFundingInstruments
+      summary: List Earth-side funding instruments owned by authenticated user
+      responses:
+        '200':
+          description: Funding instruments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/FundingInstrument' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
     post:
-      summary: Internal Mars-to-Mars transfer (instant)
-      parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, format: uuid }
+      tags: [Accounts]
+      operationId: createFundingInstrument
+      summary: Register a tokenized Earth funding source for Earth->Mars transfers
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/TransferRequest' }
+            schema:
+              type: object
+              required: [kind, externalRefToken, currency]
+              properties:
+                kind: { type: string, enum: [BANK_ACCOUNT, CARD_TOKEN, PAYROLL_SOURCE] }
+                externalRefToken: { type: string, minLength: 8, maxLength: 128 }
+                currency: { type: string, enum: [USD, GBP] }
       responses:
         '201':
-          description: Settled
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FundingInstrument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ==================== TRANSFERS ====================
+  /transfers/quote:
+    post:
+      tags: [Transfers]
+      operationId: createTransferQuote
+      summary: Pre-confirm quote showing fees, FX, cut-off rollover, conjunction status, and ETA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteRequest' }
+      responses:
+        '201':
+          description: Locked quote snapshot (short TTL)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferQuote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /transfers:
+    post:
+      tags: [Transfers]
+      operationId: createInternalTransfer
+      summary: Instant Mars-to-Mars internal transfer (single ACID transaction)
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternalTransferRequest' }
+      responses:
+        '201':
+          description: Settled locally
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
-        '409': { description: Idempotency key reused with different body }
-        '422': { description: Insufficient funds / limit exceeded }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     get:
-      summary: List my transfers (cursor paginated)
+      tags: [Transfers]
+      operationId: listTransfers
+      summary: List transfers visible to the authenticated user
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+        - name: direction
+          in: query
+          schema: { $ref: '#/components/schemas/TransferDirection' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/TransferStatus' }
       responses:
-        '200': { description: OK }
+        '200':
+          description: Paginated transfers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /transfers/earth:
     post:
-      summary: Transfer from Mars to Earth (async settlement)
+      tags: [Transfers]
+      operationId: createMarsToEarthTransfer
+      summary: Mars->Earth interplanetary transfer (async settlement queue)
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, format: uuid }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [fromAccountId, toEarthAccount, amountMinor]
-              properties:
-                fromAccountId: { type: string }
-                toEarthAccount: { type: string }
-                amountMinor: { type: integer, minimum: 1 }
-                currency: { type: string, default: ARS }
-                note: { type: string }
+            schema: { $ref: '#/components/schemas/MarsToEarthTransferRequest' }
       responses:
         '202':
-          description: Accepted for Earth settlement (not yet settled)
+          description: Accepted and queued for Earth settlement
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /transfers/earth-to-mars:
     post:
-      summary: Transfer from Earth to Mars — the family flow (async settlement)
+      tags: [Transfers]
+      operationId: createEarthToMarsTransfer
+      summary: Earth->Mars interplanetary transfer (the family flow; async settlement)
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, format: uuid }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [fromFundingInstrumentId, toAccountId, amountMinor]
-              properties:
-                fromFundingInstrumentId: { type: string, description: Earth-side mapped funding instrument }
-                toAccountId: { type: string, description: Mars recipient account }
-                amountMinor: { type: integer, minimum: 1 }
-                currency: { type: string, default: ARS }
-                note: { type: string }
+            schema: { $ref: '#/components/schemas/EarthToMarsTransferRequest' }
       responses:
         '202':
           description: Accepted for interplanetary settlement
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /transfers/{id}:
     get:
-      summary: Get transfer with journey timeline
+      tags: [Transfers]
+      operationId: getTransfer
+      summary: Get transfer record (sender, recipient, or OPS/ADMIN/AUDITOR)
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/ResourceId' }
       responses:
         '200':
-          description: OK
+          description: Transfer details
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /transfers/{id}/journey:
     get:
-      summary: Parcel-style journey view — per-leg ETAs, light-time remaining, queue position
+      tags: [Transfers]
+      operationId: getTransferJourney
+      summary: Parcel-style journey view with causal event timeline, queue position, and structured ETA
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/ResourceId' }
       responses:
-        '200': { description: OK }
+        '200':
+          description: Transfer journey
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferJourney' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /transfers/{id}/cancel:
+    post:
+      tags: [Transfers]
+      operationId: cancelTransferBeforeDispatch
+      summary: Cancel a queued interplanetary transfer before its batch departs
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '200':
+          description: Cancelled and compensating entry posted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /transfers/{id}/reverse:
     post:
-      summary: Reverse a settled transfer (creates compensating entries)
+      tags: [Transfers]
+      operationId: reverseTransfer
+      summary: Create a compensating reversal (OPS/ADMIN only; maker-checker for settled cross-planet)
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, format: uuid }
-        - { name: id, in: path, required: true, schema: { type: string } }
-      responses:
-        '201': { description: Reversal created }
-  /cards:
-    post:
-      summary: Issue a card
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/ResourceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [accountId, kind]
-              properties:
-                accountId: { type: string }
-                kind: { type: string, enum: [VIRTUAL, PHYSICAL] }
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
       responses:
-        '201': { description: Created }
+        '201':
+          description: Reversal transfer created (local / pre-finality)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '202':
+          description: Pending four-eyes checker approval
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ==================== NOTIFICATIONS ====================
+  /notifications:
     get:
-      summary: List my cards
-      responses:
-        '200': { description: OK }
-  /cards/{id}/freeze:
-    post:
-      summary: Freeze a card
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: List customer notifications (cursor paginated)
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
       responses:
-        '200': { description: Frozen }
-  /cards/{id}/unfreeze:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /notifications/{id}/read:
     post:
-      summary: Unfreeze a card
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Mark a notification as read
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/ResourceId' }
       responses:
-        '200': { description: Unfrozen }
-  /earth-link/status:
-    get:
-      summary: Earth link status + blackout calendar
-      responses:
-        '200': { description: OK }
-  /earth-link/latency:
-    get:
-      summary: Recent latency metrics (for charts)
-      responses:
-        '200': { description: OK }
-  /earth-link/conjunction:
-    get:
-      summary: Next solar conjunction blackout window + countdown (from the conjunction calendar)
-      responses:
-        '200': { description: OK }
-  /time/now:
-    get:
-      summary: Current time on both planets — UTC, MTC, MSD, colony-local mean times
-      responses:
-        '200': { description: OK }
-  /status:
-    get:
-      summary: Public status page (unauthenticated) — link state, settlement p95, queue depth, reconciliation proof
-      security: []
-      responses:
-        '200': { description: OK }
-  /atm/withdrawals:
-    post:
-      summary: Offline-signed ATM withdrawal authorisation (queued until connectivity returns)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [cardId, accountId, amountMinor, signedPayload, terminalId]
-              properties:
-                cardId: { type: string }
-                accountId: { type: string }
-                amountMinor: { type: integer, minimum: 1 }
-                signedPayload: { type: string, description: Card-signed offline authorisation }
-                terminalId: { type: string }
-      responses:
-        '202': { description: Authorised offline; pending sync to ledger }
-  /atm/withdrawals/sync:
-    post:
-      summary: Replay channel — terminals submit queued offline withdrawals for ledger posting and reconciliation
-      responses:
-        '200': { description: Sync results per withdrawal }
+        '204': { description: Marked read }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ==================== ADMIN / OPS / AUDITOR ====================
   /admin/earth-queue:
     get:
-      summary: Ops view of Earth settlement queue (OPS/ADMIN)
+      tags: [Admin]
+      operationId: listEarthQueue
+      summary: Ops/Auditor view of Earth settlement queue (ordered by priority, nextRetryAt)
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+        - name: state
+          in: query
+          schema: { $ref: '#/components/schemas/TransferStatus' }
       responses:
-        '200': { description: OK }
+        '200':
+          description: Queue items
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SettlementQueuePage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /admin/earth-queue/{id}/retry:
     post:
-      summary: Manually retry a settlement (audited)
+      tags: [Admin]
+      operationId: requestDlqRetry
+      summary: Request DLQ retry (requires mandatory reason; creates maker-checker approval)
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
       responses:
-        '202': { description: Retry queued }
+        '202':
+          description: Pending checker approval
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/approvals/{id}/decide:
+    post:
+      tags: [Admin]
+      operationId: decideApproval
+      summary: Checker approves or rejects a pending privileged action (checker != maker enforced)
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision: { type: string, enum: [APPROVE, REJECT] }
+                reason: { type: string, minLength: 10, maxLength: 500 }
+      responses:
+        '200':
+          description: Decision recorded and audited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/reconciliation:
+    get:
+      tags: [Admin]
+      operationId: getLatestReconciliation
+      summary: Latest bilateral gross reconciliation runs & open suspense breaks (OPS/ADMIN/AUDITOR)
+      responses:
+        '200':
+          description: Reconciliation summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReconciliationReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/earth-link/conjunction:
+    post:
+      tags: [Admin]
+      operationId: proposeConjunctionEdit
+      summary: Propose a conjunction moratorium edit (requires four-eyes maker-checker approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conjunctionAt, moratoriumStart, moratoriumEnd, reason]
+              properties:
+                conjunctionAt: { type: string, format: date-time }
+                moratoriumStart: { type: string, format: date-time }
+                moratoriumEnd: { type: string, format: date-time }
+                reason: { type: string, minLength: 10, maxLength: 500 }
+      responses:
+        '202':
+          description: Pending checker approval
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+# ==================== COMPONENTS ====================
 components:
   securitySchemes:
-    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID persisted across retries; user-scoped, TTL >= 30 days.
+      schema: { type: string, format: uuid }
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string, maxLength: 256 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+
+  responses:
+    BadRequest:
+      description: Malformed request or validation failure
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Missing, invalid, or expired credentials
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Authenticated but lacks role or resource ownership
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Resource does not exist (or not visible to caller)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Idempotency body mismatch, in-progress duplicate, or illegal state transition
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    UnprocessableEntity:
+      description: Business rule failure (insufficient funds, expired quote, KYC pending, limit exceeded)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Locked:
+      description: Account temporarily locked after repeated failed logins
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          schema: { type: integer }
+        X-RateLimit-Remaining:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    InternalError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    ServiceUnavailable:
+      description: Dependency unavailable (fail-closed protection active)
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+
   schemas:
+    Currency:
+      type: string
+      enum: [MRS, USD, GBP]
+      description: MRS (Ares) is a non-ISO 4217 private ticker; USD/GBP are ISO 4217.
+
+    TransferDirection:
+      type: string
+      enum: [MARS_TO_MARS, MARS_TO_EARTH, EARTH_TO_MARS]
+
+    TransferStatus:
+      type: string
+      enum: [INITIATED, QUEUED_FOR_EARTH, IN_TRANSIT, RETRYING, EARTH_RECEIVED, SETTLED, CANCELLED, FAILED, REVERSED, DEAD_LETTER]
+
+    RegisterRequest:
+      type: object
+      required: [email, password, residence]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+        phoneE164: { type: string, pattern: '^\+[1-9][0-9]{6,14}$' }
+        residence: { type: string, enum: [MARS, EARTH] }
+        colonyCode: { type: string, enum: [GALE, HELLAS, OLYMPUS] }
+        earthTimezone: { type: string, maxLength: 64 }
+
+    AcceptedMessage:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 128 }
+        deviceId: { type: string, maxLength: 128 }
+
+    AuthTokenResponse:
+      type: object
+      required: [accessToken, refreshToken, expiresInSeconds, tokenType]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, enum: [Bearer] }
+        expiresInSeconds: { type: integer, minimum: 60 }
+
+    ReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 500 }
+
     Account:
       type: object
+      required: [id, accountNumber, type, accountClass, normalSide, currency, status, balanceMinor]
       properties:
-        id: { type: string }
-        iban: { type: string }
-        type: { type: string }
-        currency: { type: string }
-        status: { type: string }
+        id: { type: string, format: uuid }
+        accountNumber: { type: string }
+        type: { type: string, enum: [CHECKING, SAVINGS] }
+        accountClass: { type: string, enum: [LIABILITY] }
+        normalSide: { type: string, enum: [CREDIT] }
+        currency: { $ref: '#/components/schemas/Currency' }
+        status: { type: string, enum: [ACTIVE, FROZEN, CLOSED] }
         balanceMinor: { type: integer, format: int64 }
-    TransferRequest:
+
+    AccountPage:
       type: object
-      required: [fromAccountId, toAccountId, amountMinor]
+      required: [items, hasMore]
       properties:
-        fromAccountId: { type: string }
-        toAccountId: { type: string }
-        amountMinor: { type: integer, minimum: 1 }
-        currency: { type: string, default: ARS }
-        note: { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Account' }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+
+    FundingInstrument:
+      type: object
+      required: [id, kind, maskedDisplay, currency, status]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [BANK_ACCOUNT, CARD_TOKEN, PAYROLL_SOURCE] }
+        maskedDisplay: { type: string }
+        currency: { type: string, enum: [USD, GBP] }
+        status: { type: string, enum: [ACTIVE, REVOKED] }
+
+    LedgerEntry:
+      type: object
+      required: [id, sequence, journalId, sourceType, side, amountMinor, currency, valueDate, msdValueDate, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        sequence: { type: integer, format: int64 }
+        journalId: { type: string, format: uuid }
+        transferId: { type: string, format: uuid, nullable: true }
+        sourceType: { type: string }
+        side: { type: string, enum: [DEBIT, CREDIT] }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { $ref: '#/components/schemas/Currency' }
+        valueDate: { type: string, format: date }
+        msdValueDate: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+
+    LedgerEntryPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LedgerEntry' }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+
+    QuoteRequest:
+      type: object
+      required: [direction, sourceCurrency, targetCurrency, amountMinor]
+      properties:
+        direction: { $ref: '#/components/schemas/TransferDirection' }
+        sourceCurrency: { $ref: '#/components/schemas/Currency' }
+        targetCurrency: { $ref: '#/components/schemas/Currency' }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+
+    TransferQuote:
+      type: object
+      required: [quoteId, direction, sourceCurrency, targetCurrency, amountMinor, feeMinor, fxRate, settlementMinor, valueDate, msdValueDate, afterCutoff, conjunctionActive, expiresAt]
+      properties:
+        quoteId: { type: string, format: uuid }
+        direction: { $ref: '#/components/schemas/TransferDirection' }
+        sourceCurrency: { $ref: '#/components/schemas/Currency' }
+        targetCurrency: { $ref: '#/components/schemas/Currency' }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        feeMinor: { type: integer, format: int64, minimum: 0 }
+        fxRate: { type: string, pattern: '^[0-9]+\.[0-9]{8}$' }
+        settlementMinor: { type: integer, format: int64, minimum: 1 }
+        valueDate: { type: string, format: date }
+        msdValueDate: { type: integer, format: int64 }
+        afterCutoff: { type: boolean }
+        conjunctionActive: { type: boolean }
+        lightTimeSeconds: { type: integer, nullable: true }
+        estimatedDepartAt: { type: string, format: date-time, nullable: true }
+        estimatedArriveAt: { type: string, format: date-time, nullable: true }
+        expiresAt: { type: string, format: date-time }
+
+    InternalTransferRequest:
+      type: object
+      required: [fromAccountId, toAccountId, amountMinor, currency]
+      properties:
+        fromAccountId: { type: string, format: uuid }
+        toAccountId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, enum: [MRS] }
+        note: { type: string, maxLength: 280 }
+
+    MarsToEarthTransferRequest:
+      type: object
+      required: [fromAccountId, toEarthAccountToken, quoteId, amountMinor, currency]
+      properties:
+        fromAccountId: { type: string, format: uuid }
+        toEarthAccountToken: { type: string, minLength: 8, maxLength: 128 }
+        quoteId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, enum: [MRS] }
+        note: { type: string, maxLength: 280 }
+
+    EarthToMarsTransferRequest:
+      type: object
+      required: [fromFundingInstrumentId, toAccountId, quoteId, amountMinor, currency]
+      properties:
+        fromFundingInstrumentId: { type: string, format: uuid }
+        toAccountId: { type: string, format: uuid }
+        quoteId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, enum: [USD, GBP, MRS] }
+        note: { type: string, maxLength: 280 }
+
+    StructuredEta:
+      type: object
+      required: [earthUtc, marsMsd, confidence]
+      properties:
+        earthUtc: { type: string, format: date-time }
+        marsMsd: { type: number, format: double }
+        marsMtc: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]:[0-5][0-9]$' }
+        confidence: { type: string, enum: [HIGH, MEDIUM, MORATORIUM_ESTIMATE] }
+
     Transfer:
       type: object
+      required: [id, direction, status, amountMinor, feeMinor, currency, valueDate, msdValueDate, createdAt]
       properties:
-        transferId: { type: string }
-        direction:
-          type: string
-          enum: [MARS_TO_MARS, MARS_TO_EARTH, EARTH_TO_MARS]
-        status:
-          type: string
-          enum: [INITIATED, QUEUED_FOR_EARTH, IN_TRANSIT, EARTH_RECEIVED, SETTLED, FAILED, REVERSED, DEAD_LETTER]
-        amountMinor: { type: integer, format: int64 }
-        currency: { type: string }
-        fxRate: { type: string }
-        valueDate: { type: string, format: date, description: Earth business date (UTC calendar) }
-        msdValueDate: { type: integer, format: int64, description: Mars Sol Date value date }
-        eta:
-          type: object
-          properties:
-            earth: { type: string, format: date-time }
-            mars: { type: string, description: 'e.g. "sol 412, 18:26 MTC"' }
-    Error:
+        id: { type: string, format: uuid }
+        direction: { $ref: '#/components/schemas/TransferDirection' }
+        status: { $ref: '#/components/schemas/TransferStatus' }
+        fromAccountId: { type: string, format: uuid, nullable: true }
+        toAccountId: { type: string, format: uuid, nullable: true }
+        toEarthMasked: { type: string, nullable: true }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        feeMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { $ref: '#/components/schemas/Currency' }
+        settlementAmountMinor: { type: integer, format: int64, nullable: true }
+        settlementCurrency: { $ref: '#/components/schemas/Currency' }
+        fxRate: { type: string, pattern: '^[0-9]+\.[0-9]{8}$', nullable: true }
+        valueDate: { type: string, format: date }
+        msdValueDate: { type: integer, format: int64 }
+        cancelWindowUntil: { type: string, format: date-time, nullable: true }
+        eta: { $ref: '#/components/schemas/StructuredEta' }
+        failureCode: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        settledAt: { type: string, format: date-time, nullable: true }
+
+    TransferPage:
       type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Transfer' }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+
+    JourneyEvent:
+      type: object
+      required: [state, observedAtUtc, observedAtMsd, planet]
+      properties:
+        state: { $ref: '#/components/schemas/TransferStatus' }
+        observedAtUtc: { type: string, format: date-time }
+        observedAtMsd: { type: number, format: double }
+        planet: { type: string, enum: [EARTH, MARS] }
+        note: { type: string }
+
+    TransferJourney:
+      type: object
+      required: [direction, status, lightTimeSeconds, events]
+      properties:
+        transferId: { type: string, format: uuid }
+        direction: { $ref: '#/components/schemas/TransferDirection' }
+        status: { $ref: '#/components/schemas/TransferStatus' }
+        queuePosition: { type: integer, nullable: true }
+        lightTimeSeconds: { type: integer, minimum: 0 }
+        distanceKm: { type: integer, format: int64, nullable: true }
+        eta: { $ref: '#/components/schemas/StructuredEta' }
+        events:
+          type: array
+          items: { $ref: '#/components/schemas/JourneyEvent' }
+
+    DualPlanetTime:
+      type: object
+      required: [utc, msd, mtc, colonies]
+      properties:
+        utc: { type: string, format: date-time }
+        msd: { type: number, format: double }
+        mtc: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]:[0-5][0-9]$' }
+        colonies:
+          type: object
+          additionalProperties:
+            type: string
+            pattern: '^[0-2][0-9]:[0-5][0-9]:[0-5][0-9]$'
+
+    EarthLinkStatus:
+      type: object
+      required: [status, distanceKm, oneWayLightTimeSeconds, roundTripSeconds, queueDepth, asOfUtc]
+      properties:
+        status: { type: string, enum: [UP, DEGRADED, MORATORIUM] }
+        distanceKm: { type: integer, format: int64 }
+        oneWayLightTimeSeconds: { type: integer }
+        roundTripSeconds: { type: integer }
+        queueDepth: { type: integer, format: int64 }
+        moratoriumEndsAt: { type: string, format: date-time, nullable: true }
+        asOfUtc: { type: string, format: date-time }
+
+    ConjunctionWindowList:
+      type: object
+      required: [windows]
+      properties:
+        windows:
+          type: array
+          items:
+            type: object
+            required: [conjunctionAt, moratoriumStart, moratoriumEnd, source]
+            properties:
+              conjunctionAt: { type: string, format: date-time }
+              moratoriumStart: { type: string, format: date-time }
+              moratoriumEnd: { type: string, format: date-time }
+              minSepDeg: { type: number, nullable: true }
+              source: { type: string }
+
+    PublicStatus:
+      type: object
+      required: [linkStatus, queueDepth, settlementP95Ms, sloWindow, reconciliation]
+      properties:
+        linkStatus: { type: string, enum: [UP, DEGRADED, MORATORIUM] }
+        queueDepth: { type: integer, format: int64 }
+        dlqDepth: { type: integer, format: int64 }
+        settlementP95Ms: { type: integer, format: int64, nullable: true }
+        sloWindow: { type: string, example: '28d_excl_moratorium' }
+        reconciliation:
+          type: object
+          required: [status, asOfMarsMsd, asOfEarthUtc, inFlightM2eMinor, inFlightE2mMinor, unreconciledSuspenseMinor, lagSols]
+          properties:
+            status: { type: string, enum: [CLEAN, IN_FLIGHT_ONLY, BREAK_DETECTED] }
+            asOfMarsMsd: { type: integer, format: int64 }
+            asOfEarthUtc: { type: string, format: date-time }
+            inFlightM2eMinor: { type: integer, format: int64 }
+            inFlightE2mMinor: { type: integer, format: int64 }
+            unreconciledSuspenseMinor: { type: integer, format: int64 }
+            lagSols: { type: integer }
+            certificateHash: { type: string }
+
+    Notification:
+      type: object
+      required: [id, type, deliveryStatus, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        transferId: { type: string, format: uuid, nullable: true }
+        type: { type: string }
+        deliveryStatus: { type: string, enum: [PENDING, SENT, FAILED] }
+        readAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    NotificationPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+
+    SettlementQueueItem:
+      type: object
+      required: [id, transferId, messageSeq, direction, state, priority, attempts, maxAttempts, nextRetryAt]
+      properties:
+        id: { type: string, format: uuid }
+        transferId: { type: string, format: uuid }
+        messageSeq: { type: integer, format: int64 }
+        direction: { type: string, enum: [MARS_TO_EARTH, EARTH_TO_MARS] }
+        state: { $ref: '#/components/schemas/TransferStatus' }
+        priority: { type: integer, enum: [10, 20, 30, 50] }
+        attempts: { type: integer }
+        maxAttempts: { type: integer }
+        nextRetryAt: { type: string, format: date-time }
+        lastError: { type: string, nullable: true }
+
+    SettlementQueuePage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SettlementQueueItem' }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+
+    ApprovalRequest:
+      type: object
+      required: [id, actionType, targetId, status, makerId, makerReason, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        actionType: { type: string, enum: [DLQ_RETRY, SUSPENSE_WRITE_OFF, CONJUNCTION_EDIT, FX_RATE_UPDATE, MANUAL_REVERSAL, BREAK_GLASS_UNLOCK] }
+        targetId: { type: string }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED, EXPIRED] }
+        makerId: { type: string, format: uuid }
+        makerReason: { type: string }
+        checkerId: { type: string, format: uuid, nullable: true }
+        expiresAt: { type: string, format: date-time }
+
+    ReconciliationReport:
+      type: object
+      required: [runs, openBreaks]
+      properties:
+        runs:
+          type: array
+          items:
+            type: object
+            required: [id, asOfMarsMsd, asOfEarthUtc, status, unreconciledSuspenseMinor, certificateHash]
+            properties:
+              id: { type: string, format: uuid }
+              asOfMarsMsd: { type: integer, format: int64 }
+              asOfEarthUtc: { type: string, format: date-time }
+              marsClearingOutMinor: { type: integer, format: int64 }
+              marsClearingInMinor: { type: integer, format: int64 }
+              inFlightM2eMinor: { type: integer, format: int64 }
+              inFlightE2mMinor: { type: integer, format: int64 }
+              unreconciledSuspenseMinor: { type: integer, format: int64 }
+              status: { type: string, enum: [CLEAN, IN_FLIGHT_ONLY, BREAK_DETECTED] }
+              certificateHash: { type: string }
+        openBreaks:
+          type: array
+          items:
+            type: object
+            required: [id, taxonomy, deltaMinor, currency, status, slaDueAt]
+            properties:
+              id: { type: string, format: uuid }
+              taxonomy: { type: string, enum: [TIMING, FEE_VARIANCE, DUPLICATE, FX_ROUNDING, MISSING_LEG, UNKNOWN] }
+              deltaMinor: { type: integer, format: int64 }
+              currency: { $ref: '#/components/schemas/Currency' }
+              status: { type: string, enum: [OPEN, ASSIGNED, RESOLVED, WRITTEN_OFF] }
+              slaDueAt: { type: string, format: date-time }
+
+    ErrorResponse:
+      type: object
+      required: [error]
       properties:
         error:
           type: object
+          required: [code, message, traceId]
           properties:
-            code: { type: string }
+            code:
+              type: string
+              enum: [
+                VALIDATION_FAILED, UNAUTHORIZED, TOKEN_REUSE_DETECTED, ACCOUNT_LOCKED,
+                FORBIDDEN, NOT_FOUND, IDEMPOTENCY_CONFLICT, IDEMPOTENCY_IN_PROGRESS,
+                ILLEGAL_STATE_TRANSITION, INSUFFICIENT_FUNDS, QUOTE_EXPIRED, KYC_REQUIRED,
+                LIMIT_EXCEEDED, RATE_LIMITED, DEPENDENCY_UNAVAILABLE, INTERNAL_ERROR
+              ]
             message: { type: string }
             traceId: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, issue]
+                properties:
+                  field: { type: string }
+                  issue: { type: string }

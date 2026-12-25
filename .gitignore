@@ -1,0 +1,39 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Java / Spring Boot (Phase 0+)
+target/
+build/
+.gradle/
+*.class
+*.jar
+*.war
+hs_err_pid*
+
+# Node / Frontend (Phase 4+)
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs & Test Artifacts
+logs/
+*.log
+playwright-report/
+test-results/
+k6-results/
