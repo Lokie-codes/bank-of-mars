@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T15:50:00Z",
+  "title": "Design System: Bank of Mars",
+  "extensions": {
+    "colorMeta": {
+      "slate-ground": {
+        "role": "neutral",
+        "displayName": "Slate Ground (--bg)",
+        "canonical": "#111418",
+        "tonalRamp": [
+          "#111213",
+          "#2a2b2e",
+          "#484b4e",
+          "#686c71",
+          "#8b8f95",
+          "#aeb1b6",
+          "#cfd1d4",
+          "#eaebed"
+        ]
+      },
+      "slate-raised": {
+        "role": "neutral",
+        "displayName": "Slate Raised (--bg-raised)",
+        "canonical": "#181c22",
+        "tonalRamp": [
+          "#101214",
+          "#292b2f",
+          "#474b50",
+          "#676c73",
+          "#8a9097",
+          "#adb1b8",
+          "#ced1d5",
+          "#eaebed"
+        ]
+      },
+      "slate-sheet": {
+        "role": "neutral",
+        "displayName": "Slate Sheet (--bg-sheet)",
+        "canonical": "#1f242c",
+        "tonalRamp": [
+          "#101214",
+          "#282b30",
+          "#464b52",
+          "#666c75",
+          "#89909a",
+          "#acb1ba",
+          "#ced1d6",
+          "#e9ebee"
+        ]
+      },
+      "hairline-rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule (--line)",
+        "canonical": "rgba(244, 245, 247, 0.14)",
+        "tonalRamp": [
+          "#111212",
+          "#2b2b2c",
+          "#4a4a4c",
+          "#6b6c6d",
+          "#8e8f91",
+          "#b0b1b2",
+          "#d0d1d2",
+          "#ebebeb"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong (--line-strong)",
+        "canonical": "rgba(244, 245, 247, 0.24)",
+        "tonalRamp": [
+          "#111212",
+          "#2b2b2c",
+          "#4a4a4c",
+          "#6b6c6d",
+          "#8e8f91",
+          "#b0b1b2",
+          "#d0d1d2",
+          "#ebebeb"
+        ]
+      },
+      "axis-baseline": {
+        "role": "neutral",
+        "displayName": "Axis Baseline (--line-axis)",
+        "canonical": "rgba(244, 245, 247, 0.28)",
+        "tonalRamp": [
+          "#111212",
+          "#2b2b2c",
+          "#4a4a4c",
+          "#6b6c6d",
+          "#8e8f91",
+          "#b0b1b2",
+          "#d0d1d2",
+          "#ebebeb"
+        ]
+      },
+      "alabaster-ink": {
+        "role": "neutral",
+        "displayName": "Alabaster Ink (--ink)",
+        "canonical": "#f4f5f7",
+        "tonalRamp": [
+          "#111212",
+          "#2b2b2c",
+          "#4a4a4c",
+          "#6b6c6d",
+          "#8e8f91",
+          "#b0b1b2",
+          "#d0d1d2",
+          "#ebebeb"
+        ]
+      },
+      "alabaster-hover": {
+        "role": "neutral",
+        "displayName": "Alabaster Hover (.btn-primary:hover)",
+        "canonical": "#e1e5eb",
+        "tonalRamp": [
+          "#111213",
+          "#2a2b2e",
+          "#484b4e",
+          "#696c71",
+          "#8c8f95",
+          "#aeb1b6",
+          "#cfd1d4",
+          "#eaebed"
+        ]
+      },
+      "slate-body": {
+        "role": "neutral",
+        "displayName": "Slate Body (--ink-body)",
+        "canonical": "#c4ccd6",
+        "tonalRamp": [
+          "#101214",
+          "#282c30",
+          "#464b52",
+          "#666c75",
+          "#889099",
+          "#acb2b9",
+          "#cdd1d6",
+          "#e9ebee"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted (--ink-muted)",
+        "canonical": "#9ba5b4",
+        "tonalRamp": [
+          "#0f1215",
+          "#272c33",
+          "#444b55",
+          "#646c7a",
+          "#86909f",
+          "#aab2be",
+          "#ccd1d9",
+          "#e9ebef"
+        ]
+      },
+      "slate-quiet": {
+        "role": "neutral",
+        "displayName": "Slate Quiet (--ink-quiet)",
+        "canonical": "#8d97a6",
+        "tonalRamp": [
+          "#0f1216",
+          "#272c33",
+          "#444b55",
+          "#636c7a",
+          "#86909f",
+          "#aab2be",
+          "#ccd1d9",
+          "#e9ebef"
+        ]
+      },
+      "earth-cerulean": {
+        "role": "secondary",
+        "displayName": "Earth Cerulean (--earth)",
+        "canonical": "#5da3cf",
+        "tonalRamp": [
+          "#03131f",
+          "#092f44",
+          "#18506f",
+          "#2f739b",
+          "#5197c3",
+          "#84b9db",
+          "#b6d6ec",
+          "#deeef9"
+        ]
+      },
+      "earth-cerulean-text": {
+        "role": "secondary",
+        "displayName": "Earth Cerulean Text (--earth-text)",
+        "canonical": "#8dbfe0",
+        "tonalRamp": [
+          "#07131b",
+          "#162e3d",
+          "#2b4f65",
+          "#44728f",
+          "#6596b5",
+          "#91b7d0",
+          "#bdd5e5",
+          "#e1edf5"
+        ]
+      },
+      "mars-oxide": {
+        "role": "primary",
+        "displayName": "Mars Mineral Iron-Oxide (--mars)",
+        "canonical": "#d47152",
+        "tonalRamp": [
+          "#220903",
+          "#4a1a0b",
+          "#79311a",
+          "#a84d30",
+          "#d26f50",
+          "#ea9a81",
+          "#f7c3b3",
+          "#ffe5dc"
+        ]
+      },
+      "mars-oxide-text": {
+        "role": "primary",
+        "displayName": "Mars Oxide Text (--mars-text)",
+        "canonical": "#e2967e",
+        "tonalRamp": [
+          "#1e0c06",
+          "#432015",
+          "#6e3a29",
+          "#9a5742",
+          "#c37962",
+          "#dda18e",
+          "#eec7bb",
+          "#fae6e0"
+        ]
+      },
+      "mars-wash": {
+        "role": "primary",
+        "displayName": "Mars Radial Wash (--mars-wash)",
+        "canonical": "rgba(212, 113, 82, 0.04)",
+        "tonalRamp": [
+          "#220903",
+          "#4a1a0b",
+          "#79311a",
+          "#a84d30",
+          "#d26f50",
+          "#ea9a81",
+          "#f7c3b3",
+          "#ffe5dc"
+        ]
+      },
+      "moratorium-ochre": {
+        "role": "tertiary",
+        "displayName": "Moratorium Ochre (--ochre)",
+        "canonical": "#d9a441",
+        "tonalRamp": [
+          "#1c0f00",
+          "#3e2600",
+          "#674200",
+          "#916100",
+          "#b88515",
+          "#d3aa63",
+          "#e7cda3",
+          "#f6e9d4"
+        ]
+      },
+      "moratorium-ochre-text": {
+        "role": "tertiary",
+        "displayName": "Moratorium Ochre Text (--ochre-text)",
+        "canonical": "#e5be6e",
+        "tonalRamp": [
+          "#191000",
+          "#3a2800",
+          "#604500",
+          "#88660e",
+          "#ae8937",
+          "#cbad72",
+          "#e1cfab",
+          "#f3ead8"
+        ]
+      },
+      "error-crimson": {
+        "role": "tertiary",
+        "displayName": "Error Crimson (--crimson)",
+        "canonical": "#e56b70",
+        "tonalRamp": [
+          "#240608",
+          "#4e1319",
+          "#7f272e",
+          "#b04048",
+          "#dc6369",
+          "#f39192",
+          "#febebe",
+          "#ffe2e1"
+        ]
+      },
+      "error-crimson-text": {
+        "role": "tertiary",
+        "displayName": "Error Crimson Text (--crimson-text)",
+        "canonical": "#ee9296",
+        "tonalRamp": [
+          "#200a0b",
+          "#461c1f",
+          "#733438",
+          "#a04f55",
+          "#ca7276",
+          "#e39b9d",
+          "#f2c4c4",
+          "#fde4e5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-amount": {
+        "displayName": "Display Amount",
+        "purpose": "Hero MRS 150.00 figure using tabular-nums lining-nums and aria-label Ares."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Top-level headings on Send, Status, and Architecture views."
+      },
+      "amount-input": {
+        "displayName": "Amount Input",
+        "purpose": "Live numeric transfer input on /send."
+      },
+      "hero-route": {
+        "displayName": "Hero Route",
+        "purpose": "Route subtitle directly beneath the hero currency figure."
+      },
+      "status-value": {
+        "displayName": "Status Value",
+        "purpose": "Four-column operational readout values on /status."
+      },
+      "section-heading": {
+        "displayName": "Section Heading",
+        "purpose": "Subheadings and Ledger X-Ray dialog title."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Hero summary and subpage lead copy (44ch–56ch measure)."
+      },
+      "body-prose": {
+        "displayName": "Body Prose",
+        "purpose": "Architecture articles and FAQ answers (68ch–72ch measure)."
+      },
+      "nav-label": {
+        "displayName": "Nav & Action Label",
+        "purpose": "Primary navigation links, buttons, and corridor tabs."
+      },
+      "register-meta": {
+        "displayName": "Register Meta",
+        "purpose": "Sticky bottom register metadata, scenario toggles, and quiet buttons."
+      },
+      "mono-telemetry": {
+        "displayName": "Mono Telemetry",
+        "purpose": "Source Code Pro strictly for clocks, orbital coordinates, API codes, and ledger tables."
+      },
+      "micro-label": {
+        "displayName": "Micro-Label Floor",
+        "purpose": "Minimum readable label size (11px floor) for axis captions and telemetry keys."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Shared decelerating curve for signal travel, drawer arrival, skip link, and button hovers."
+      },
+      {
+        "name": "signal-packet-travel",
+        "value": "left 0.58s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Moves the transit SurveyMark along the proportional 1,668s axis during replay."
+      },
+      {
+        "name": "drawer-in",
+        "value": "0.28s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Slides the Ledger X-Ray sheet in from translateX(36px), opacity 0.92 to settled position."
+      },
+      {
+        "name": "skip-link-reveal",
+        "value": "transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Reveals keyboard skip link on focus."
+      },
+      {
+        "name": "control-transition",
+        "value": "0.16s ease",
+        "purpose": "Hover and active color/underline transitions on nav links, scenario toggles, and quiet buttons."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }",
+        "purpose": "Clamps all animations, transitions, and scrolling when reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "1024px"
+      },
+      {
+        "name": "spine-switch",
+        "value": "768px"
+      },
+      {
+        "name": "mobile",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast inverted alabaster action button used for Replay crossing and primary submits.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Replay crossing</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--ink, #f4f5f7); color: var(--bg, #111418); border: 1px solid var(--ink, #f4f5f7); border-radius: 0; padding: 13px 24px; font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: -0.005em; cursor: pointer; transition: background 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease; } .ds-btn-primary:hover:not(:disabled) { background: #e1e5eb; border-color: #e1e5eb; } .ds-btn-primary:active:not(:disabled) { opacity: 0.88; } .ds-btn-primary:focus-visible { outline: 2px solid var(--earth, #5da3cf); outline-offset: 3px; } .ds-btn-primary:disabled { background: #272d36; border-color: #4e5663; color: #9ba5b4; opacity: 1; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Sharp hairline-outlined secondary action paired beside the primary button.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Send to Gale</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: var(--ink, #f4f5f7); border: 1px solid rgba(244, 245, 247, 0.28); border-radius: 0; padding: 13px 22px; font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease; } .ds-btn-secondary:hover:not(:disabled) { border-color: var(--ink, #f4f5f7); background: rgba(244, 245, 247, 0.05); } .ds-btn-secondary:active:not(:disabled) { background: rgba(244, 245, 247, 0.09); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--earth, #5da3cf); outline-offset: 3px; } .ds-btn-secondary:disabled { background: #20252d; border-color: #4e5663; color: #9ba5b4; opacity: 1; cursor: not-allowed; }"
+    },
+    {
+      "name": "Header Navigation & Brand Mark",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Minimal outer-corner header with twin-circle Earth/Mars BrandMark and bare underline route links.",
+      "html": "<header class=\"ds-header\"><button type=\"button\" class=\"ds-brand-btn\"><svg width=\"24\" height=\"16\" viewBox=\"0 0 24 16\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"6.5\" cy=\"8\" r=\"5\" stroke=\"#f4f5f7\" stroke-width=\"1.6\"/><circle cx=\"18\" cy=\"8\" r=\"4\" fill=\"#d47152\"/></svg><span>Bank of Mars</span></button><nav class=\"ds-nav\" aria-label=\"Primary\"><button type=\"button\" class=\"ds-nav-link\" aria-current=\"page\">Journey</button><button type=\"button\" class=\"ds-nav-link\">Send</button><button type=\"button\" class=\"ds-nav-link\">Status</button><button type=\"button\" class=\"ds-nav-link\">Architecture</button></nav></header>",
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 28px; background: var(--bg, #111418); font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; } .ds-brand-btn { display: inline-flex; align-items: center; gap: 12px; background: transparent; border: 0; padding: 4px 0; cursor: pointer; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink, #f4f5f7); white-space: nowrap; } .ds-nav { display: flex; align-items: center; gap: 32px; } .ds-nav-link { position: relative; background: transparent; border: 0; padding: 6px 0; font-size: 14px; font-weight: 500; color: var(--ink-muted, #9ba5b4); cursor: pointer; transition: color 0.16s ease; } .ds-nav-link:hover, .ds-nav-link:active { color: var(--ink, #f4f5f7); } .ds-nav-link[aria-current='page'] { color: var(--ink, #f4f5f7); font-weight: 600; } .ds-nav-link[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--mars, #d47152); } .ds-brand-btn:focus-visible, .ds-nav-link:focus-visible { outline: 2px solid var(--earth, #5da3cf); outline-offset: 3px; }"
+    },
+    {
+      "name": "Scenario Toggle",
+      "kind": "chip",
+      "refersTo": "scenario-toggle",
+      "description": "Bare underline text toggles switching between Clear 2026 (cerulean) and Conjunction 2028 (ochre).",
+      "html": "<div class=\"ds-scenarios\" role=\"group\" aria-label=\"Illustrative scenario\"><button type=\"button\" class=\"ds-scen-btn\" aria-pressed=\"true\">Clear 2026</button><button type=\"button\" class=\"ds-scen-btn is-conj\" aria-pressed=\"false\">Conjunction 2028</button></div>",
+      "css": ".ds-scenarios { display: inline-flex; align-items: center; gap: 14px; padding: 8px 16px; background: var(--bg, #111418); font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; } .ds-scen-btn { background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 2px 0 3px; font-size: 12.5px; color: var(--ink-quiet, #8d97a6); cursor: pointer; transition: color 0.16s ease, border-color 0.16s ease; } .ds-scen-btn:hover, .ds-scen-btn:active { color: var(--ink, #f4f5f7); } .ds-scen-btn[aria-pressed='true'] { color: var(--ink, #f4f5f7); font-weight: 600; border-bottom-color: var(--earth, #5da3cf); } .ds-scen-btn.is-conj[aria-pressed='true'] { border-bottom-color: var(--ochre, #d9a441); color: var(--ochre-text, #e5be6e); } .ds-scen-btn:focus-visible { outline: 2px solid var(--earth, #5da3cf); outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "text-input",
+      "description": "Flat raised slate input field with crisp 0px corners, iron-oxide caret, and cerulean focus border.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-ref\">Transfer reference</label><input id=\"ds-ref\" class=\"ds-text-input\" type=\"text\" value=\"Gale habitat provisions\" /></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; background: var(--bg, #111418); font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; } .ds-field-label { font-size: 12.5px; font-weight: 600; color: var(--ink-body, #c4ccd6); } .ds-text-input { background: var(--bg-raised, #181c22); color: var(--ink, #f4f5f7); border: 1px solid rgba(244, 245, 247, 0.24); border-radius: 0; padding: 9px 12px; min-height: 40px; font-size: 13px; caret-color: var(--mars, #d47152); } .ds-text-input:hover { border-color: rgba(244, 245, 247, 0.36); } .ds-text-input:focus-visible { outline: 2px solid var(--earth, #5da3cf); outline-offset: 3px; border-color: var(--earth, #5da3cf); }"
+    },
+    {
+      "name": "Quote Sheet",
+      "kind": "card",
+      "refersTo": "quote-sheet",
+      "description": "Single flat raised slate panel holding tabular definition-list settlement rows without nested cards.",
+      "html": "<section class=\"ds-quote-sheet\"><dl class=\"ds-dl\"><div class=\"ds-dl-row\"><dt>Source amount</dt><dd class=\"ds-mono\">£118.11 GBP</dd></div><div class=\"ds-dl-row\"><dt>USD bridge (1:1)</dt><dd class=\"ds-mono\">$150.00 USD</dd></div><div class=\"ds-dl-row is-total\"><dt>Recipient receives</dt><dd class=\"ds-mono\">MRS 150.00</dd></div></dl></section>",
+      "css": ".ds-quote-sheet { background: var(--bg-raised, #181c22); border: 1px solid rgba(244, 245, 247, 0.14); border-radius: 0; padding: 28px; color: var(--ink, #f4f5f7); font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; } .ds-dl { display: flex; flex-direction: column; } .ds-dl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0; border-bottom: 1px solid rgba(244, 245, 247, 0.14); font-size: 13px; } .ds-dl-row dt { color: var(--ink-muted, #9ba5b4); } .ds-dl-row dd { color: var(--ink, #f4f5f7); text-align: right; font-weight: 500; } .ds-dl-row.is-total { border-bottom-color: rgba(244, 245, 247, 0.24); font-size: 15px; } .ds-dl-row.is-total dd { font-weight: 700; } .ds-mono { font-family: 'Source Code Pro', ui-monospace, monospace; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Survey Mark Vocabulary",
+      "kind": "custom",
+      "description": "Seven authored 12×12 geometric marks always paired inline with visible state labels.",
+      "html": "<div class=\"ds-marks\"><span class=\"ds-mark-item\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"9\" height=\"9\" fill=\"#111418\" stroke=\"#c4ccd6\" stroke-width=\"1.6\"/></svg>Queued</span><span class=\"ds-mark-item\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"4.5\" fill=\"#111418\" stroke=\"#f4f5f7\" stroke-width=\"1.6\"/></svg>Dispatched</span><span class=\"ds-mark-item ds-is-mars\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><polygon points=\"6,0.75 11.25,6 6,11.25 0.75,6\" fill=\"#d47152\"/></svg>Credited / ACK</span><span class=\"ds-mark-item\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"4.8\" fill=\"#f4f5f7\"/></svg>Settled</span><span class=\"ds-mark-item ds-is-earth\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"4.2\" fill=\"#5da3cf\"/></svg>Link up</span><span class=\"ds-mark-item ds-is-ochre\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><polygon points=\"6,1 11.2,10.5 0.8,10.5\" fill=\"#d9a441\"/></svg>Moratorium</span><span class=\"ds-mark-item ds-is-crimson\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><path d=\"M2.2 2.2L9.8 9.8M9.8 2.2L2.2 9.8\" stroke=\"#e56b70\" stroke-width=\"1.9\" stroke-linecap=\"square\"/></svg>Error</span></div>",
+      "css": ".ds-marks { display: flex; flex-wrap: wrap; gap: 16px 22px; padding: 14px 16px; background: var(--bg, #111418); color: var(--ink, #f4f5f7); font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; font-size: 12.5px; } .ds-mark-item { display: inline-flex; align-items: center; gap: 8px; } .ds-is-mars { color: var(--mars-text, #e2967e); } .ds-is-earth { color: var(--earth-text, #8dbfe0); } .ds-is-ochre { color: var(--ochre-text, #e5be6e); } .ds-is-crimson { color: var(--crimson-text, #ee9296); }"
+    },
+    {
+      "name": "Edge-State Button",
+      "kind": "button",
+      "refersTo": "edge-button",
+      "description": "Compact monospace simulator toggle used inside the Ledger X-Ray drawer.",
+      "html": "<div class=\"ds-edge-row\"><button type=\"button\" class=\"ds-edge-btn\" aria-pressed=\"false\">RETRYING</button><button type=\"button\" class=\"ds-edge-btn\" aria-pressed=\"true\">DEAD_LETTER</button></div>",
+      "css": ".ds-edge-row { display: flex; gap: 8px; padding: 10px 14px; background: var(--bg-sheet, #1f242c); } .ds-edge-btn { background: var(--bg-raised, #181c22); border: 1px solid rgba(244, 245, 247, 0.24); border-radius: 0; color: var(--ink-body, #c4ccd6); padding: 7px 11px; font-family: 'Source Code Pro', ui-monospace, monospace; font-size: 11.5px; cursor: pointer; } .ds-edge-btn:hover { border-color: var(--ink, #f4f5f7); color: var(--ink, #f4f5f7); } .ds-edge-btn[aria-pressed='true'] { background: var(--ink, #f4f5f7); color: var(--bg, #111418); border-color: var(--ink, #f4f5f7); font-weight: 600; } .ds-edge-btn:active { opacity: 0.85; } .ds-edge-btn:focus-visible { outline: 2px solid var(--earth, #5da3cf); outline-offset: 3px; }"
+    },
+    {
+      "name": "Ledger X-Ray Drawer Header & Trigger",
+      "kind": "custom",
+      "refersTo": "xray-drawer",
+      "description": "Modal drawer header pairing ΣDR = ΣCR subtitle and 40×40 outlined close button over the sheet plane.",
+      "html": "<div class=\"ds-drawer-head\"><div><h2 class=\"ds-drawer-title\">Engineering / Ledger X-Ray</h2><p class=\"ds-drawer-sub\">ΣDR = ΣCR verified · 3 journals · clear2026</p></div><button type=\"button\" class=\"ds-drawer-close\" aria-label=\"Close Ledger X-Ray\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg></button></div>",
+      "css": ".ds-drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 28px; background: var(--bg-raised, #181c22); border-bottom: 1px solid rgba(244, 245, 247, 0.24); border-left: 1px solid rgba(244, 245, 247, 0.24); font-family: 'Host Grotesk Variable', 'Host Grotesk', system-ui, sans-serif; } .ds-drawer-title { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink, #f4f5f7); margin: 0; } .ds-drawer-sub { margin: 4px 0 0; font-family: 'Source Code Pro', ui-monospace, monospace; font-size: 12px; color: var(--ink-quiet, #8d97a6); } .ds-drawer-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: transparent; border: 1px solid rgba(244, 245, 247, 0.24); border-radius: 0; color: var(--ink, #f4f5f7); cursor: pointer; } .ds-drawer-close:hover, .ds-drawer-close:active { border-color: var(--ink, #f4f5f7); } .ds-drawer-close:focus-visible { outline: 2px solid var(--earth, #5da3cf); outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calibrated Architectural Monograph",
+    "overview": "Bank of Mars renders an interplanetary banking concept as a quiet, matte graphite-slate architectural monograph where real elapsed light-time governs the geometry of the screen. Earth's outbound leg sits in matte cerulean, while Mars's local finality, return acknowledgement, and brand anchor carry mineral iron-oxide (#D47152) from the user steer \"add a tone of mars\". Every visual register stays flat, hairline-ruled, and razor-sharp, separating calm storytelling from deep ledger telemetry disclosed only inside the Ledger X-Ray drawer.\n\nThe system deliberately rejects retired and off-world vocabularies: espresso #120F0D / bone #EDE5D8 / peach-coral #FF8A60 palettes, Newsreader italics, JetBrains Mono as a blanket UI face, matte putty #E5E2DC neo-brutalist boxes, OLED neon accents, Linear/Stripe #F4F5F7 + Inter templates, Monzo terracotta/mint pill chrome, decorative glowing halos or blur filters, rounded pill containers, kickers or eyebrows above headings, gratuitous section numbers, cards nested inside cards, and negative defensive copy (\"no fake...\").",
+    "keyCharacteristics": [
+      "Matte cool graphite-slate surfaces (#111418, #181C22, #1F242C) layered strictly by tone and 1px translucent alabaster hairlines, with zero drop shadows.",
+      "Two calibrated planetary accents — Earth cerulean (#5DA3CF) and Mars mineral iron-oxide (#D47152) — paired with state-specific moratorium ochre (#D9A441) and error crimson (#E56B70).",
+      "Self-hosted Host Grotesk Variable for display, currency figures, and prose, paired with Source Code Pro strictly for clocks, orbital telemetry, OWLT, MSD/MTC/LMST, SEP°, and double-entry ledger tables.",
+      "Seven geometric survey marks (■, ○, ◆, ●, cerulean ●, ▲, ✕) that always pair with explicit text labels so status is never communicated by color alone.",
+      "Zero border radius (0px) throughout, outer-corner navigation without toolbars, and progressive rear-panel disclosure via the collapsible Ledger X-Ray sheet."
+    ],
+    "rules": [
+      {
+        "name": "The Two-Planet Signal Rule",
+        "body": "Reserve Earth cerulean (#5DA3CF) strictly for outbound Earth-to-Mars motion, link-up health, debit-side clearing, and keyboard focus; reserve Mars mineral iron-oxide (#D47152) strictly for Mars arrival, return ACK motion, credit-side clearing, and brand/selection anchors. Do not swap planetary hues or add decorative gradients beyond the 4% right-edge wash.",
+        "section": "colors"
+      },
+      {
+        "name": "The Text-Tint Separation Rule",
+        "body": "Use the base accent hexes (#5DA3CF, #D47152, #D9A441, #E56B70) for marks, strokes, bars, and rules; switch to their lifted -text counterparts (#8DBFE0, #E2967E, #E5BE6E, #EE9296) whenever colored copy appears on #111418, #181C22, or #1F242C so every text pairing holds strong readability (>=6.61:1 across all surfaces).",
+        "section": "colors"
+      },
+      {
+        "name": "The Monospace Boundary Rule",
+        "body": "Keep Host Grotesk Variable for currency hero figures, prose, and UI labels; switch to Source Code Pro only when displaying timekeeping coordinates, orbital telemetry, API codes, or tabular accounting columns. Audit check: no h1, h2, or prose paragraph uses var(--font-mono).",
+        "section": "typography"
+      },
+      {
+        "name": "The 11px Floor Rule",
+        "body": "Never set font-size below 11px (0.6875rem); disclosures sit at 11.5px, register metadata at 12.5px, and micro telemetry labels at 11px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Monograph Rule",
+        "body": "Express depth through #111418 → #181C22 → #1F242C surface steps and 1px hairlines — never with box-shadow, glowing borders, blur halos, or nested cards inside cards.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Mark-Plus-Label Rule",
+        "body": "Never display a SurveyMark or status hue alone; always pair the distinct geometric silhouette with visible text naming the operational state.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep surfaces flat across the three cool slate steps (#111418, #181C22, #1F242C) framed by 1px alabaster hairlines (rgba(244, 245, 247, 0.14) / 0.24).",
+      "Do pair Earth cerulean (#5DA3CF / #8DBFE0) strictly with outbound transit, link-up state, debit legs, and focus rings, and Mars mineral iron-oxide (#D47152 / #E2967E) strictly with Mars arrival, return ACK legs, credit legs, and brand/active underlines.",
+      "Do pair every SurveyMark (■, ○, ◆, ●, ▲, ✕) with explicit text so status never relies on color alone, and pair MRS display figures with aria-label=\"... Ares\" for screen readers.",
+      "Do self-host Host Grotesk Variable for display/currency/prose (with tabular-nums lining-nums) and confine Source Code Pro strictly to clocks, telemetry, OWLT, MSD/MTC/LMST, SEP°, codes, and ledger tables.",
+      "Do maintain the >=11px micro-label floor, >=44px interactive target height at <=640px, focus trapping with Escape restore on the Ledger X-Ray drawer, and @media (prefers-reduced-motion: reduce) clamping.",
+      "Do preserve the quiet Illustrative scenario · Seeded demo data disclosure and calm affirmative copy describing asynchronous settlement causality."
+    ],
+    "donts": [
+      "Don't introduce retired palettes or themes — zero espresso #120F0D / bone #EDE5D8 / peach-coral #FF8A60, zero matte putty #E5E2DC neo-brutalist boxes, zero OLED neon, zero Linear/Stripe #F4F5F7 + Inter, and zero Monzo terracotta/mint pill chrome.",
+      "Don't use Newsreader italic or blanket JetBrains Mono across UI copy, headings, or monumental currency amounts.",
+      "Don't add box-shadow, glowing halos, blur filters, rounded corners (>0px), pill chips, or cards nested inside cards.",
+      "Don't place kickers or eyebrows above headings, add section numbers where sequencing does not demand them, or write defensive negative copy (\"no fake...\").",
+      "Don't drop below 11px text, leave buttons under 44px tall on mobile (<=640px), bypass the 2px solid #5DA3CF focus ring, or show Earth receipt confirmation before the return ACK arrives.",
+      "Don't reintroduce legacy docs/design/ artifacts or L09 wordmarks; use the minimal 24×16 twin-circle BrandMark."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "4e8012f1691ac26c9a839a540e916ba57f3e77de1460f23b45e5551e9ce8af7a"
+  }
+}

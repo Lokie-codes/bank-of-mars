@@ -1,0 +1,619 @@
+/* ==========================================================================
+   Bank of Mars — /impeccable adapt pass
+   Loaded AFTER tokens.css and app.css in main.tsx.
+   Covers:
+   - F28: Slate-monograph custom <select> chevron (no wrapped native caret)
+   - F29: >=44x44px touch targets at <=640px and on coarse pointers
+   - F37: Mid-token semantic wrap prevention & safe wrapping in .share-box
+   - Hardening for 360px handsets, 768x1024 tablet, 769-960px axis band,
+     200% text zoom, landscape phones, safe-area insets, and forced-colors
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Global grid/flex overflow hardening & logical safe-area insets
+   -------------------------------------------------------------------------- */
+
+.site-header {
+  padding-top: max(36px, env(safe-area-inset-top));
+  padding-inline-start: max(var(--pad-x), env(safe-area-inset-left));
+  padding-inline-end: max(var(--pad-x), env(safe-area-inset-right));
+}
+
+.main-area {
+  padding-inline-start: max(var(--pad-x), env(safe-area-inset-left));
+  padding-inline-end: max(var(--pad-x), env(safe-area-inset-right));
+}
+
+.bottom-register-inner {
+  padding-inline-start: max(var(--pad-x), env(safe-area-inset-left));
+  padding-inline-end: max(var(--pad-x), env(safe-area-inset-right));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+/* Allow grid/flex children to shrink cleanly instead of widening tracks */
+.hero-band > *,
+.hero-aside,
+.journey-controls-band > *,
+.page-head > *,
+.arch-grid > *,
+.glossary-grid > *,
+.status-summary-row > *,
+.clearing-bar-row > *,
+.telemetry-strip > *,
+.control-grid,
+.control-row,
+.field-group,
+.quote-sheet,
+.amount-input-row,
+.dlq-recovery-box,
+.drawer-head,
+.drawer-head > div:first-child,
+.drawer-section,
+.track-step,
+.journal-block,
+.reg-left,
+.reg-right,
+.scrubber-readout,
+.mark-inline {
+  min-width: 0;
+}
+
+.reg-left,
+.reg-right,
+.control-row,
+.field-group,
+.quote-sheet,
+.dlq-recovery-box,
+.share-box,
+.callout-strip,
+.corridor-tabs {
+  max-width: 100%;
+}
+
+.amount-input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.amount-prefix {
+  flex-shrink: 0;
+}
+
+.hero-amount,
+.page-title,
+.status-cell-value,
+.section-heading,
+.drawer-title,
+.causality-note,
+.telemetry-val {
+  overflow-wrap: break-word;
+}
+
+.hero-replay-status {
+  flex-wrap: wrap;
+}
+
+.table-scroll {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Drawer width uses 100% (never classic-scrollbar-wider 100vw) and dvh */
+.drawer-sheet {
+  width: min(760px, 100%);
+  max-width: 100%;
+  height: 100svh;
+  height: 100dvh;
+  max-height: 100%;
+}
+
+.drawer-head {
+  padding-top: max(22px, env(safe-area-inset-top));
+}
+
+.drawer-body {
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
+}
+
+.drawer-close {
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   2. F28 — Custom slate-monograph <select> chevron (all viewports)
+   -------------------------------------------------------------------------- */
+
+.inline-select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-block: 9px;
+  padding-inline-start: 12px;
+  padding-inline-end: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  background-color: var(--bg-raised);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%239BA5B4' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
+
+.inline-select:hover:not(:disabled),
+.inline-select:focus-visible:not(:disabled) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%23F4F5F7' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
+}
+
+.inline-select:disabled {
+  background-color: var(--cz-disabled-bg, var(--bg));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%238D97A6' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
+
+.inline-select option {
+  background: var(--bg-raised);
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   3. F37 — Mid-token semantic wrap prevention & safe wrapping
+   -------------------------------------------------------------------------- */
+
+/* Optional utility for JSX \u00A0 or inline atomic token wrappers */
+.token-nowrap {
+  white-space: nowrap;
+}
+
+.btn-quiet {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.xray-trigger {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.axis-head > span,
+.axis-head-meta {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Keep short semantic telemetry tokens (SEP 48.2°, < 200 ms) unbroken */
+.axis-head strong:not(:first-child),
+.axis-head strong.is-ochre,
+.axis-head-meta strong {
+  white-space: nowrap;
+}
+
+/* Prefer clean word-boundary breaks over mid-token shattering */
+.quote-sheet .dl-row dt {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.quote-sheet .dl-row dd,
+.quote-row dd {
+  min-width: 0;
+  /* Overrides inline overflowWrap: 'anywhere' on SendView FX bridge row */
+  overflow-wrap: break-word !important;
+  word-break: normal;
+}
+
+.share-box {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.share-box > div {
+  max-width: 100%;
+}
+
+.reg-scenarios {
+  flex-wrap: wrap;
+}
+
+.scrubber-readout > span {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Horizontal scrubber plays cleanly with vertical touch scrolling */
+.axis-scrubber {
+  touch-action: pan-y;
+}
+
+/* --------------------------------------------------------------------------
+   4. Narrow desktop / tablet landscape horizontal axis guard (769px–960px)
+      Keeps DESIGN.md's <=768px vertical spine switch while preventing
+      absolute timeline label collisions at narrow widths or 200% zoom.
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 769px) and (max-width: 960px) {
+  .axis-track-wrap {
+    height: auto;
+    min-height: 232px;
+    padding-bottom: 8px;
+  }
+
+  .axis-span-label {
+    white-space: normal;
+    line-height: 1.25;
+    padding-inline: 4px;
+  }
+
+  .axis-label {
+    white-space: normal;
+  }
+
+  .axis-label.p1 {
+    max-width: 24%;
+  }
+
+  .axis-label.p2 {
+    max-width: 26%;
+  }
+
+  .axis-label.p3 {
+    max-width: 28%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Tablet & vertical-spine breakpoint (<=768px)
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+  .axis-vertical {
+    padding-inline-start: 30px;
+    padding-inline-end: 0;
+  }
+
+  .v-step-head {
+    gap: 4px 12px;
+  }
+
+  .v-step-head > span.mono {
+    white-space: nowrap;
+  }
+
+  .v-step-btn {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .clearing-amount {
+    overflow-wrap: break-word;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Mobile breakpoint (<=640px) — F28, F29, F37, iOS zoom & 360px safety
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .site-header {
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+
+  /* Compact horizontal gaps so all 4 >=44px nav links fit on one row at 360px */
+  .site-nav {
+    gap: 4px 12px;
+    min-width: 0;
+  }
+
+  .brand-btn {
+    flex-shrink: 0;
+  }
+
+  .nav-link {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+
+  .corridor-tabs {
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .corridor-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 10px;
+    flex: 0 0 auto;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .btn-quiet {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .preset-row {
+    gap: 8px;
+  }
+
+  .preset-btn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .edge-btn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .scrubber-btn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 14px;
+  }
+
+  .scen-btn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 2px;
+    white-space: nowrap;
+  }
+
+  .drawer-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    justify-content: center;
+  }
+
+  .check-label {
+    min-height: 44px;
+    align-items: center;
+    padding-block: 6px;
+  }
+
+  .check-label input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
+  }
+
+  .faq-item summary {
+    min-height: 44px;
+  }
+
+  .skip-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* F28 mobile override: beats app.css .control-row .inline-select width:auto */
+  .cancel-controls-pair {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .inline-select,
+  .control-row .inline-select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+  }
+
+  .text-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+  }
+
+  .share-url-input {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+  }
+
+  /* Put URL on row 1 and >=44px Copy link / Open view cleanly on row 2 */
+  .share-box {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px 14px;
+    padding-block: 10px;
+    padding-inline: 14px;
+  }
+
+  .share-box > div {
+    width: 100%;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--line);
+    padding-top: 2px;
+  }
+
+  /* Fluid mobile scale so "MRS 1,000.00" fits comfortably at 360px */
+  .hero-amount {
+    font-size: clamp(2.35rem, 10.2vw, 3.35rem);
+  }
+
+  .amount-input {
+    font-size: clamp(1.9rem, 9.5vw, 2.5rem);
+  }
+
+  /* Stack quote-sheet rows so MRS (1.00) and PRE-18:00 stay unbroken on 1 line */
+  .quote-sheet {
+    padding: 20px;
+  }
+
+  .quote-sheet .dl-row,
+  .dl-ledger .dl-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .quote-sheet .dl-row dd,
+  .dl-ledger .dl-row dd {
+    text-align: left;
+    width: 100%;
+  }
+
+  .drawer-head,
+  .drawer-body {
+    padding-inline-start: max(20px, env(safe-area-inset-left));
+    padding-inline-end: max(20px, env(safe-area-inset-right));
+  }
+
+  .bottom-register-inner {
+    gap: 12px 20px;
+  }
+
+  .reg-left,
+  .reg-right {
+    gap: 10px 18px;
+  }
+
+  .responsive-stack-table tr,
+  .responsive-stack-table td {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .axis-scrubber::-webkit-slider-thumb {
+    width: 18px;
+    height: 24px;
+    margin-top: -11px;
+  }
+
+  .axis-scrubber::-moz-range-thumb {
+    width: 18px;
+    height: 24px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Ultra-narrow handset & 200% zoom telemetry column guard (<=430px)
+      Prevents "MRS-GALE-0001-000001" overflowing a 151px half-width cell at 360px.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 430px) {
+  .telemetry-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Feature queries: coarse pointers (touch tablets / landscape phones)
+   -------------------------------------------------------------------------- */
+
+@media (pointer: coarse) {
+  .nav-link,
+  .brand-btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-quiet,
+  .inline-select,
+  .text-input,
+  .scen-btn,
+  .xray-trigger,
+  .corridor-btn,
+  .preset-btn,
+  .drawer-close,
+  .edge-btn,
+  .scrubber-btn,
+  .v-step-btn,
+  .axis-scrubber,
+  .faq-item summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .drawer-close {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .check-label {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .axis-scrubber::-webkit-slider-thumb {
+    width: 18px;
+    height: 24px;
+    margin-top: -11px;
+  }
+
+  .axis-scrubber::-moz-range-thumb {
+    width: 18px;
+    height: 24px;
+  }
+}
+
+/* Landscape phones: keep sticky footer from consuming vertical viewport */
+@media (max-height: 500px) and (pointer: coarse) {
+  .bottom-register {
+    position: static;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9. Windows High Contrast / forced-colors fallback for custom <select>
+   -------------------------------------------------------------------------- */
+
+@media (forced-colors: active) {
+  .inline-select,
+  .inline-select:hover:not(:disabled),
+  .inline-select:focus-visible:not(:disabled),
+  .inline-select:disabled {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 12px;
+  }
+}

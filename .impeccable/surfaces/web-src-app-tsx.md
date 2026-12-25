@@ -1,0 +1,31 @@
+---
+version: 1
+slug: "web-src-app-tsx"
+primary_target: "web/src/App.tsx"
+related_targets: []
+---
+
+# Surface Brief — Bank of Mars Web App (`web/src/App.tsx`)
+
+- **Scope:** Flagship showcase, interactive Solihull -> Gale Crater (`MRS 150.00`) transfer journey, `/send` (quote, CoP check, pre-dispatch cancel), public `/status`, `/architecture`, and expandable **Engineering / Ledger X-Ray** (`ΣDR = ΣCR`, `OWLT`, `MSD`/`MTC`/`LMST`, `SEP°`, API/state internals).
+- **Mode:** `experience`
+- **Build path:** `code` (`buildPathFlipped: false`, locked from Round 1 decision sketch `.impeccable/mocks/decision/assigned.html` with user steer `"add a tone of mars"`).
+- **Audience & Job:** Portfolio/engineering reviewers and hiring managers evaluating Bank of Mars architecture while credibly following Maya P.'s `£118.11 GBP -> $150.00 USD -> MRS 150.00` transfer from Solihull, UK to Gale Crater, Mars.
+- **Proof & Honesty Constraints:** Exact Allison & McEwen (2000) Mars24 calculations, `clear2026` (`24 Dec 2026 17:04:00Z -> 17:31:48Z`, `146.46M km`, `8m 09s` OWLT, `SEP 48.2°`), `conj2028` (`21 Mar 2028 UTC`, ~14 sols, lift `~04 Apr 2028 UTC`, `0.8° SEP`, `14,000` queued, `288 s` drain), `en-GB` prose, `MRS` (`Ares`, `aria-label="150.00 Ares"`), persistent quiet `Illustrative scenario · Seeded demo data` disclosure, zero fake production claims.
+- **Anti-reference (retired/banned):** Zero espresso `#120F0D`/bone `#EDE5D8`/peach-coral `#FF8A60`/`Newsreader` italic/`JetBrains Mono` everywhere; zero matte putty `#E5E2DC`/neo-brutalist boxes/OLED neon; zero Linear/Stripe `#F4F5F7` + `Inter`; zero Monzo terracotta/mint pills; zero kickers/eyebrows above headings; zero section numbers unless sequencing demands them; zero negative "no fake X" copy; zero glowing halos/blur decoration.
+
+## Direction contract
+
+- **THESIS:** A quiet, calibrated architectural monograph where real elapsed light-time governs the screen itself — Earth's outbound signal in matte cerulean and Mars's local finality and return packet in mineral iron-oxide — refusing both sci-fi glowing dashboards and generic fintech card grids.
+- **OWN-WORLD:** Matte cool graphite-slate (`#111418`, raised panel `#181C22`, sheet `#1F242C`, hairline `rgba(244,245,247,0.14)`), crisp alabaster ink (`#F4F5F7`, `16.93:1`), muted slate neutrals (`#9BA5B4` / `#8D97A6`), Earth cerulean (`#5DA3CF`, `6.69:1`), Mars mineral iron-oxide (`#D47152`, `5.53:1` — per user steer `"add a tone of mars"`), moratorium ochre (`#D9A441`, `▲` shape), and error crimson (`#E56B70`, `✕` shape). Display and body in `Host Grotesk` (`tabular-nums` on large currency figures so no dotted-zero monospace costume); `Source Code Pro` strictly for timestamps, `OWLT`, `MSD`/`MTC`/`LMST`, `SEP°`, and X-Ray ledger entries. Distinct geometric marks (`■` queued, `○` dispatched, `◆` credited/ACK, `●` settled, `▲` moratorium, `✕` error) always pair with text. Zero cards-in-cards, zero rounded pills, zero glowing borders.
+- **STORY:** A reviewer immediately grasps why a two-planet bank waits `8m 09s` each way between Solihull and Gale Crater (visualized by true elapsed proportions: `11m 00s` pre-dispatch -> `8m 09s` outbound -> `30s` Mars processing -> `8m 09s` return ACK), switches cleanly between `Clear 2026` and `Conjunction 2028` (watching Mars stay live while Earth drains `14,000` queued items), replays or initiates a transfer with CoP `NO_MATCH` safety lock and `DEAD_LETTER` recovery, checks public `/status`, and expands the **Ledger X-Ray** sheet to verify balanced `ΣDR = ΣCR` gross clearing T-accounts and `202 Accepted` API state on demand.
+- **FIRST VIEWPORT:** Pure outer-corner navigation (brand mark + `Bank of Mars` top-left with alabaster Earth ring and iron-oxide `#D47152` Mars dot; bare links `Journey`, `Send`, `Status`, `Architecture` top-right; zero toolbar clutter or pills). Asymmetric upper band with monumental `Host Grotesk` `MRS 150.00` + `Solihull, UK to Gale Crater, Mars` left and concise factual summary + primary alabaster `Replay crossing` / outlined `Send to Gale` buttons right (with subtle matte iron-oxide radial warmth <=4% opacity grounded solely behind the Mars/right edge, zero glow). Full-bleed calibrated horizontal elapsed-time axis across `1,668 s` (`0%` Queued -> `39.6%` Dispatched -> `68.9%` Credited `#D47152` -> `70.7%` ACK signed `#D47152` -> `100%` Settled, outbound solid `#5DA3CF`, return dashed `#D47152`). Quiet bottom register holding dual Earth/Mars clocks, link status, inline `Clear 2026 / Conjunction 2028` text toggle, `Illustrative scenario · Seeded demo data`, and `Ledger X-Ray +` trigger.
+- **FORM:** Slate monograph (Round 1 grounded candidate 3 of 7, assigned index 3; raised by all 6 declined Round 1 challengers: deep spatial stillness from `webgl-shader-portal`, fixed-slot tabular stability from `signals-instruments-seven-segment-alarm-clock`, separated vertical/horizontal registers from `vernacular-ephemera-signboard-canyon-midnight`, progressive rear-panel X-Ray disclosure from `pop-culture-shelf-cereal-box-aisle`, high signal-to-field ratio from `reefs-bioluminescent-nocturnal-chromatophore-skin-language`, and stratified hairline courses from `clay-ceramics-fracture-coiled-earth-tower`); `seed:35d9f63dbf5649c5`. User steer applied: `"add a tone of mars"` via matte mineral iron-oxide `#D47152`.
+- **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
+
+## Open Decisions / Next Steps for UI Build
+
+- Source & self-host `Host Grotesk` and `Source Code Pro` `.woff2` files (or bundle via `@fontsource` / `impeccable font-fetch`) so zero runtime network dependency is violated if offline review runs.
+- Keep `web/src/domain/*` untouched; bind React views (`Journey`, `Send`, `Status`, `Architecture`, collapsible `Ledger X-Ray` drawer) strictly to the verified domain exports (`mars24`, `currency`, `ledger`, `scenario`, `transferState`, `transferController`).
+- Do NOT render `docs/design/` artifacts or `L09`; use the clean minimal twin-circle geometric mark (`Earth` alabaster ring + `Mars` `#D47152` solid dot).
+- Note on copy: confirm calm affirmative copy across all views (`Confirmed on Earth once the return acknowledgement arrives`, never `"zero fake..."`).

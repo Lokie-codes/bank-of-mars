@@ -1,0 +1,221 @@
+/* Typography & measure pass (/impeccable typeset)
+ * Layer after tokens.css and app.css.
+ * Authoritative self-hosted families: Host Grotesk Variable + Source Code Pro.
+ * Zero CDN imports, zero retired faces (Newsreader / JetBrains Mono / Inter).
+ */
+
+/* 1. Root synthesis guard & authoritative heading family */
+html {
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.hero-route,
+.page-title,
+.section-heading,
+.send-title,
+.status-title,
+.arch-title,
+.drawer-title,
+.drawer-section-title,
+.faq-item summary {
+  font-family: var(--font-sans);
+  text-wrap: balance;
+}
+
+/* 2. F36 — Monospace Boundary Rule
+ * Prose <p> elements and telemetry field labels remain in Host Grotesk Variable;
+ * Source Code Pro is reserved strictly for inline tokens (<span className="mono">),
+ * clocks, OWLT, MSD/MTC/LMST, SEP°, IDs, hashes, codes, and ledger tables.
+ */
+p.mono,
+p.hero-replay-status,
+p.hero-replay-status.mono,
+p.field-hint,
+p.field-hint.mono,
+p.axis-note,
+p.axis-note.mono,
+p.drawer-note,
+p.drawer-note.mono,
+p.faq-body,
+p.faq-body.mono,
+p.track-note,
+p.track-note.mono,
+.telemetry-strip .telemetry-label {
+  font-family: var(--font-sans);
+}
+
+p.hero-replay-status,
+p.field-hint.mono {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Avoid faux-bold / missing 700 weight requests on Source Code Pro (400, 500, 600 loaded) */
+.mono strong,
+strong.mono,
+.dl-row.is-total dd.mono {
+  font-weight: 600;
+}
+
+/* 3. Display, heading & prose hierarchy
+ * Display line-height: 1.0–1.05 | Tracking floor: >= -0.04em
+ * Heading line-height: 1.15–1.25
+ * Prose line-height: 1.55–1.65 (light-on-dark micro-tracking compensation)
+ */
+.hero-amount {
+  font-family: var(--font-sans);
+  font-size: clamp(3.35rem, 6.67vw, 6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.page-title,
+.send-title,
+.status-title,
+.arch-title {
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.amount-input {
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.hero-route {
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+.status-cell-value {
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.section-heading,
+.drawer-title {
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+
+.drawer-section-title,
+.faq-item summary {
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* 4. F43 — Pretty wrapping & reading measure caps (60ch–72ch max on explainers) */
+body p,
+.hero-summary,
+.hero-replay-status > span,
+.page-lead,
+.causality-note,
+.arch-article p,
+.arch-article li,
+.arch-body,
+.faq-item p,
+.faq-body,
+.callout-strip,
+.glossary-item dd,
+.field-hint,
+.v-step-meta,
+.axis-note,
+.drawer-note,
+.track-note {
+  text-wrap: pretty;
+}
+
+.hero-summary {
+  font-size: 1rem;
+  line-height: 1.58;
+  letter-spacing: 0.004em;
+  max-width: 46ch;
+}
+
+.page-lead {
+  font-size: 1rem;
+  line-height: 1.58;
+  letter-spacing: 0.004em;
+  max-width: 60ch;
+}
+
+.causality-note {
+  line-height: 1.62;
+  letter-spacing: 0.004em;
+  max-width: 64ch;
+}
+
+.arch-article p,
+.arch-article li,
+.arch-body,
+.faq-item p,
+.faq-body {
+  line-height: 1.62;
+  letter-spacing: 0.004em;
+  max-width: 68ch;
+}
+
+.glossary-item dd {
+  line-height: 1.58;
+  max-width: 64ch;
+}
+
+.callout-strip {
+  line-height: 1.56;
+}
+
+.callout-strip > p {
+  max-width: 68ch;
+}
+
+.hero-replay-status,
+.field-hint,
+.axis-note,
+.drawer-note,
+.track-note,
+p.mono {
+  line-height: 1.55;
+}
+
+/* 5. Tabular lining numerals on hero, KPI figures, telemetry & numeric table columns */
+.mono,
+.tabular,
+.hero-amount,
+.amount-input,
+.status-cell-value,
+.telemetry-val,
+.clearing-amount,
+.dl-row dd,
+.reg-clock,
+.scrubber-time,
+.journal-meta .mono,
+.data-table th.num,
+.data-table td.num,
+.data-table th.mono,
+.data-table td.mono {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 6. Floor enforcement: controls/readouts >= 12px (micro-labels remain >= 11px) */
+.edge-btn,
+.scrubber-readout {
+  font-size: 0.75rem;
+}
+
+/* 7. Mobile inputs >= 16px to prevent iOS Safari focus auto-zoom */
+@media (max-width: 640px) {
+  .inline-select,
+  .text-input,
+  .share-url-input {
+    font-size: 1rem;
+  }
+}
