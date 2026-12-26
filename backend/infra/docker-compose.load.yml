@@ -1,0 +1,77 @@
+# Load-test overlay pinned for reproducible benchmarks on a 12 vCPU / ~7.4 GiB Docker host.
+# Total container memory budget: 6.0 GiB (leaves ~1.4 GiB headroom for Docker/OS page cache).
+#   mars-pg: 2048M / 4.0 CPUs | earth-pg: 768M / 2.0 CPUs | mars-app: 1280M / 3.0 CPUs
+#   earth-app: 512M / 1.0 CPU | redis: 256M | prometheus: 512M | grafana: 256M
+#   tempo: 384M | otel-collector: 192M  (Sum = 6,208M max burst)
+services:
+  mars-pg:
+    cpus: "4.0"
+    mem_limit: 2048m
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - wal_level=replica
+      - -c
+      - max_connections=200
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - max_wal_size=2GB
+
+  earth-pg:
+    cpus: "2.0"
+    mem_limit: 768m
+
+  redis:
+    cpus: "0.5"
+    mem_limit: 256m
+
+  tempo:
+    cpus: "0.5"
+    mem_limit: 384m
+
+  otel-collector:
+    cpus: "0.5"
+    mem_limit: 192m
+
+  prometheus:
+    cpus: "0.5"
+    mem_limit: 512m
+
+  grafana:
+    cpus: "0.5"
+    mem_limit: 256m
+
+  earth-app:
+    cpus: "1.0"
+    mem_limit: 512m
+    environment:
+      SPRING_PROFILES_ACTIVE: load
+
+  mars-app:
+    cpus: "3.0"
+    mem_limit: 1280m
+    environment:
+      SPRING_PROFILES_ACTIVE: load
+      BOM_HIKARI_POOL_SIZE: ${BOM_HIKARI_POOL_SIZE:-25}
+      BOM_SYSTEM_ACCOUNT_SHARDS: ${BOM_SYSTEM_ACCOUNT_SHARDS:-1}
+      BOM_DRAIN_RATE: ${BOM_DRAIN_RATE:-100}
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: bom-pgbouncer
+    profiles: ["pgbouncer"]
+    environment:
+      DATABASE_URL: postgres://bom_app:${MARS_DB_APP_PASSWORD:-bom_app_dev}@mars-pg:5432/bank_of_mars
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "500"
+      DEFAULT_POOL_SIZE: "25"
+    ports:
+      - "6432:5432"
+    depends_on:
+      mars-pg:
+        condition: service_healthy

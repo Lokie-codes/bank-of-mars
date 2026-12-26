@@ -1,0 +1,144 @@
+name: Backend CI
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'docs/api/openapi.yaml'
+      - '.spectral.yaml'
+      - 'docs/db/**'
+      - '.github/workflows/backend-ci.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - 'docs/api/openapi.yaml'
+      - '.spectral.yaml'
+      - 'docs/db/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+    inputs:
+      run_contract_fuzz:
+        description: 'Run Wave 4 Schemathesis contract fuzzing suite'
+        required: false
+        type: boolean
+        default: false
+      run_load_bench:
+        description: 'Run Wave 5 k6 conjunction-drain benchmark'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  openapi-lint:
+    name: OpenAPI Lint (Spectral)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Lint docs/api/openapi.yaml with Spectral
+        run: |
+          if [ -f .spectral.yaml ]; then
+            RULESET=".spectral.yaml"
+          else
+            RULESET="${RUNNER_TEMP}/spectral.yaml"
+            printf 'extends:\n  - ["spectral:oas", "recommended"]\n' > "${RULESET}"
+          fi
+          npx --yes @stoplight/spectral-cli@6 lint \
+            --ruleset "${RULESET}" \
+            --fail-severity=error \
+            docs/api/openapi.yaml
+
+  maven-verify:
+    name: Maven Build, Unit, ArchUnit, jqwik & Testcontainers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/**/pom.xml
+
+      - name: Verify build and test suites
+        run: mvn -f backend/pom.xml -B -ntp verify -Pit
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-test-reports
+          if-no-files-found: ignore
+          path: |
+            backend/*/target/surefire-reports/**
+            backend/*/target/failsafe-reports/**
+
+  docker-compose-validate:
+    name: Docker Compose Config Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate backend/infra/docker-compose.yml
+        run: |
+          if [ -f backend/infra/docker-compose.yml ]; then
+            docker compose -f backend/infra/docker-compose.yml config --quiet
+          else
+            echo "backend/infra/docker-compose.yml not present yet; skipping."
+          fi
+
+  # Wave 4 heavy job — manual trigger only (workflow_dispatch)
+  schemathesis-fuzz:
+    name: Contract Fuzzing (Schemathesis · Wave 4)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_contract_fuzz == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Wave 4 placeholder check
+        run: |
+          echo "Wave 4 Schemathesis contract fuzz job."
+          echo "Configure stack startup against backend/infra/docker-compose.yml and run:"
+          echo "  schemathesis run docs/api/openapi.yaml --url http://localhost:8080/api/v1 --checks all"
+
+  # Wave 5 heavy job — manual trigger only (workflow_dispatch)
+  k6-conjunction-drain:
+    name: k6 Conjunction-Drain Benchmark (Wave 5)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_load_bench == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run conjunction-drain scenario (if present)
+        run: |
+          if [ -f backend/bom-load-harness/conjunction-drain.js ]; then
+            k6 run backend/bom-load-harness/conjunction-drain.js
+          elif [ -f load/conjunction-drain.js ]; then
+            k6 run load/conjunction-drain.js
+          else
+            echo "No k6 conjunction-drain script present yet (Wave 5)."
+          fi

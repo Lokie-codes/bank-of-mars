@@ -1,0 +1,42 @@
+groups:
+  - name: bank_of_mars_slo_alerts
+    rules:
+      - alert: MarsM2MLatencyFastBurn
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",status=~"2.."}[5m]))) > 0.300
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Internal M2M p95 latency exceeded 300ms for 10m (SLO < 200ms)"
+
+      - alert: MarsApiAvailabilityFastBurn
+        expr: (sum(rate(http_server_requests_seconds_count{application="bank-of-mars-core",status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{application="bank-of-mars-core"}[5m])), 1e-9)) > 0.0072
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mars core API error budget burning >14.4x over 1h (99.95% SLO)"
+
+      - alert: ReconciliationBreakDetected
+        expr: bom_reconciliation_unreconciled_suspense_minor != 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Sev-1: Bilateral reconciliation break detected (unreconciled_suspense != 0)"
+
+      - alert: DeadLetterQueueNonEmpty
+        expr: bom_settlement_queue_depth{state="DEAD_LETTER"} > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DEAD_LETTER settlement rows require four-eyes Ops triage"
+
+      - alert: HikariPoolSaturated
+        expr: (hikaricp_connections_active{pool="mars-core"} / clamp_min(hikaricp_connections_max{pool="mars-core"}, 1)) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mars core HikariCP pool utilization above 85%"

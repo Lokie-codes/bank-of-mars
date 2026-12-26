@@ -1,0 +1,82 @@
+# Spectral ruleset for Bank of Mars OpenAPI 3.0.3 design contract
+# Run: npx --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml
+
+extends:
+  - - spectral:oas
+    - recommended
+
+rules:
+  # --- Relax design-stage metadata noise so real schema/contract issues stand out ---
+  info-contact: off
+  info-license: off
+  info-description: warn
+  tag-description: off
+  operation-description: off
+  oas3-api-servers: warn
+  oas3-server-not-example.com: warn
+  oas3-unused-component: warn
+
+  # --- Enforce structural, routing, operation, and security hygiene ---
+  oas3-schema: error
+  oas3-valid-media-example: error
+  oas3-valid-schema-example: error
+  oas3-server-trailing-slash: error
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-operationId-valid-in-url: error
+  operation-tags: error
+  operation-tag-defined: error
+  operation-parameters: error
+  operation-success-response: error
+  openapi-tags: warn
+  path-params: error
+  path-declarations-must-exist: error
+  path-keys-no-trailing-slash: error
+  path-not-include-query: error
+  duplicated-entry-in-enum: error
+  typed-enum: error
+  no-$ref-siblings: error
+  no-eval-in-markdown: error
+  no-script-tags-in-markdown: error
+
+  # --- Bank of Mars design contract conventions ---
+  bom-currency-no-float-amounts:
+    description: Monetary minor-unit fields (*Minor) must use integer/int64, never number/float.
+    severity: error
+    given: "$.components.schemas..properties[?(@property && @property.match(/Minor$/))]"
+    then:
+      field: type
+      function: enumeration
+      functionOptions:
+        values:
+          - integer
+
+  bom-money-post-requires-idempotency-key:
+    description: Money-moving POST operations must declare the required Idempotency-Key header parameter.
+    severity: error
+    given:
+      - "$.paths['/transfers'].post"
+      - "$.paths['/transfers/earth'].post"
+      - "$.paths['/transfers/earth-to-mars'].post"
+      - "$.paths['/transfers/{id}/cancel'].post"
+      - "$.paths['/transfers/{id}/reverse'].post"
+      - "$.paths['/admin/earth-queue/{id}/retry'].post"
+    then:
+      field: parameters
+      function: schema
+      functionOptions:
+        schema:
+          type: array
+          contains:
+            type: object
+            required:
+              - name
+              - in
+              - required
+            properties:
+              name:
+                const: Idempotency-Key
+              in:
+                const: header
+              required:
+                const: true

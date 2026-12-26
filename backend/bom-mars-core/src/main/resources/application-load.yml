@@ -1,0 +1,32 @@
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: ${BOM_HIKARI_POOL_SIZE:25}
+      minimum-idle: ${BOM_HIKARI_MIN_IDLE:10}
+      connection-timeout: 3000
+
+management:
+  tracing:
+    sampling:
+      probability: ${BOM_TRACING_SAMPLING:0.05}
+
+bom:
+  ledger:
+    system-account-shards: ${BOM_SYSTEM_ACCOUNT_SHARDS:1}
+  settlement:
+    batch-size: ${BOM_SETTLEMENT_BATCH_SIZE:100}
+    drain-rate-per-second: ${BOM_DRAIN_RATE:100}
+    worker-enabled: ${BOM_SETTLEMENT_WORKER_ENABLED:true}
+  auth:
+    auth-rate-limit-per-minute: ${BOM_AUTH_RL_PER_MIN:6000}
+    money-rate-limit-per-minute: ${BOM_MONEY_RL_PER_MIN:120000}
+    fail-closed-rate-limit: ${BOM_FAIL_CLOSED_RL:true}
+  prng:
+    seed: ${BOM_PRNG_SEED:42}
+  tracing:
+    sampling-probability: 0.05
+
+logging:
+  level:
+    root: INFO
+    com.bankofmars: INFO

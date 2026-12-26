@@ -1,0 +1,183 @@
+services:
+  mars-pg:
+    image: postgres:16-alpine
+    container_name: bom-mars-pg
+    environment:
+      POSTGRES_DB: bank_of_mars
+      POSTGRES_USER: ${MARS_DB_OWNER_USER:-postgres}
+      POSTGRES_PASSWORD: ${MARS_DB_OWNER_PASSWORD:-bom_owner_dev}
+      POSTGRES_INITDB_ARGS: --data-checksums
+      BOM_APP_PASSWORD: ${MARS_DB_APP_PASSWORD:-bom_app_dev}
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - wal_level=replica
+      - -c
+      - max_connections=200
+    ports:
+      - "${MARS_PG_HOST_PORT:-15432}:5432"
+    volumes:
+      - mars-pg-data:/var/lib/postgresql/data
+      - ./postgres/mars-init.sh:/docker-entrypoint-initdb.d/01-mars-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MARS_DB_OWNER_USER:-postgres} -d bank_of_mars"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  earth-pg:
+    image: postgres:16-alpine
+    container_name: bom-earth-pg
+    environment:
+      POSTGRES_DB: earth_correspondent
+      POSTGRES_USER: ${EARTH_DB_OWNER_USER:-postgres}
+      POSTGRES_PASSWORD: ${EARTH_DB_OWNER_PASSWORD:-earth_owner_dev}
+      POSTGRES_INITDB_ARGS: --data-checksums
+      EARTH_APP_PASSWORD: ${EARTH_DB_APP_PASSWORD:-earth_app_dev}
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - wal_level=replica
+      - -c
+      - max_connections=120
+    ports:
+      - "${EARTH_PG_HOST_PORT:-15433}:5432"
+    volumes:
+      - earth-pg-data:/var/lib/postgresql/data
+      - ./postgres/earth-init.sh:/docker-entrypoint-initdb.d/01-earth-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EARTH_DB_OWNER_USER:-postgres} -d earth_correspondent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: bom-redis
+    command: ["redis-server", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: bom-tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/tmp/tempo
+    ports:
+      - "3200:3200"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.114.0
+    container_name: bom-otel
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel/otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    depends_on:
+      - tempo
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    container_name: bom-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: bom-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - tempo
+
+  earth-app:
+    build:
+      context: ../..
+      dockerfile: backend/infra/docker/earth-correspondent.Dockerfile
+    container_name: bom-earth-app
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      EARTH_DB_URL: jdbc:postgresql://earth-pg:5432/earth_correspondent
+      EARTH_DB_APP_USER: earth_app
+      EARTH_DB_APP_PASSWORD: ${EARTH_DB_APP_PASSWORD:-earth_app_dev}
+      EARTH_DB_OWNER_USER: ${EARTH_DB_OWNER_USER:-postgres}
+      EARTH_DB_OWNER_PASSWORD: ${EARTH_DB_OWNER_PASSWORD:-earth_owner_dev}
+      MARS_BASE_URL: http://mars-app:8080
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+    ports:
+      - "8081:8081"
+    depends_on:
+      earth-pg:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/liveness"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  mars-app:
+    build:
+      context: ../..
+      dockerfile: backend/infra/docker/mars-core.Dockerfile
+    container_name: bom-mars-app
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      MARS_DB_URL: jdbc:postgresql://mars-pg:5432/bank_of_mars
+      MARS_DB_APP_USER: bom_app
+      MARS_DB_APP_PASSWORD: ${MARS_DB_APP_PASSWORD:-bom_app_dev}
+      MARS_DB_OWNER_USER: ${MARS_DB_OWNER_USER:-postgres}
+      MARS_DB_OWNER_PASSWORD: ${MARS_DB_OWNER_PASSWORD:-bom_owner_dev}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      EARTH_BASE_URL: http://earth-app:8081
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+    ports:
+      - "${MARS_APP_HOST_PORT:-18080}:8080"
+    depends_on:
+      mars-pg:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      earth-app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/liveness"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mars-pg-data:
+  earth-pg-data:
+  tempo-data:
+  prometheus-data:
+  grafana-data:

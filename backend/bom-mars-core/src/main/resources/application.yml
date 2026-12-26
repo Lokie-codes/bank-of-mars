@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: bank-of-mars-core
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  datasource:
+    url: ${MARS_DB_URL:jdbc:postgresql://localhost:5432/bank_of_mars}
+    username: ${MARS_DB_APP_USER:bom_app}
+    password: ${MARS_DB_APP_PASSWORD:bom_app_dev}
+    hikari:
+      pool-name: mars-core
+      maximum-pool-size: ${BOM_HIKARI_POOL_SIZE:25}
+      minimum-idle: ${BOM_HIKARI_MIN_IDLE:5}
+      connection-timeout: 3000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    url: ${MARS_DB_URL:jdbc:postgresql://localhost:5432/bank_of_mars}
+    user: ${MARS_DB_OWNER_USER:postgres}
+    password: ${MARS_DB_OWNER_PASSWORD:bom_owner_dev}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: ${BOM_TRACING_SAMPLING:0.05}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+bom:
+  ledger:
+    system-account-shards: ${BOM_SYSTEM_ACCOUNT_SHARDS:1}
+    max-transfer-amount-minor: 1000000000
+    flat-m2m-fee-minor: 50
+    flat-m2e-fee-minor: 150
+    flat-e2m-fee-minor: 150
+  db:
+    lock-timeout: 3s
+    statement-timeout: 5s
+  settlement:
+    batch-size: ${BOM_SETTLEMENT_BATCH_SIZE:50}
+    drain-rate-per-second: ${BOM_DRAIN_RATE:100}
+    max-attempts: 10
+    lease-seconds: 60
+    tier-weights: [4, 3, 2, 1]
+    earth-base-url: ${EARTH_BASE_URL:http://localhost:8081}
+    worker-enabled: ${BOM_SETTLEMENT_WORKER_ENABLED:true}
+  auth:
+    jwt-issuer: ${BOM_JWT_ISSUER:https://bankofmars.local}
+    access-token-ttl-seconds: 900
+    refresh-token-ttl-days: 30
+    max-failed-logins: 5
+    lockout-minutes: 15
+    fail-closed-rate-limit: true
+    auth-rate-limit-per-minute: 60
+    money-rate-limit-per-minute: 120
+  idempotency:
+    ttl-days: 30
+    in-progress-lease-seconds: 30
+  tracing:
+    sampling-probability: ${BOM_TRACING_SAMPLING:0.05}

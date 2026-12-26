@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: mars-core
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['mars-app:8080']
+        labels:
+          planet: mars
+
+  - job_name: earth-correspondent
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['earth-app:8081']
+        labels:
+          planet: earth

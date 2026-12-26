@@ -1,0 +1,88 @@
+{
+  "title": "Bank of Mars — Load & Settlement Telemetry",
+  "uid": "bom-load-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "tags": ["bank-of-mars", "load-test", "adr-011"],
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Throughput (RPS) by Status Class",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"bank-of-mars-core\"}[30s]))",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "M2M Transfer Latency (p50 / p95 / p99 ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_requests_seconds_bucket{uri=\"/api/v1/transfers\",status=~\"2..\"}[1m]))) * 1000",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{uri=\"/api/v1/transfers\",status=~\"2..\"}[1m]))) * 1000",
+          "legendFormat": "p95 (SLO < 200ms)"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{uri=\"/api/v1/transfers\",status=~\"2..\"}[1m]))) * 1000",
+          "legendFormat": "p99 (SLO < 500ms)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HikariCP Pool Active / Pending / Max (mars-core)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "hikaricp_connections_active{pool=\"mars-core\"}", "legendFormat": "Active" },
+        { "expr": "hikaricp_connections_pending{pool=\"mars-core\"}", "legendFormat": "Pending Waiters" },
+        { "expr": "hikaricp_connections_max{pool=\"mars-core\"}", "legendFormat": "Max Pool" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Settlement Drain Rate by Priority Tier (tx/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (priority) (rate(bom_settlement_drained_total[1m]))",
+          "legendFormat": "Tier {{priority}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Interplanetary Leg Duration p95 (custom 180s..3600s buckets)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, leg) (rate(bom_settlement_leg_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{leg}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "JVM Heap Used & GC Pause Rate",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        { "expr": "sum(jvm_memory_used_bytes{application=\"bank-of-mars-core\",area=\"heap\"}) / 1048576", "legendFormat": "Heap MB" },
+        { "expr": "rate(jvm_gc_pause_seconds_sum{application=\"bank-of-mars-core\"}[1m]) * 1000", "legendFormat": "GC ms/s" }
+      ]
+    }
+  ]
+}

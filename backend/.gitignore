@@ -1,0 +1,41 @@
+# Maven build output
+target/
+.flattened-pom.xml
+dependency-reduced-pom.xml
+
+# Logs & crash dumps
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+
+# Local secrets & key material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Load harness generated outputs (keep README)
+bom-load-harness/results/*.json
+!bom-load-harness/results/README.md

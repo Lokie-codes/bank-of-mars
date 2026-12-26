@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: bank-of-mars-earth-correspondent
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  datasource:
+    url: ${EARTH_DB_URL:jdbc:postgresql://localhost:5433/earth_correspondent}
+    username: ${EARTH_DB_APP_USER:earth_app}
+    password: ${EARTH_DB_APP_PASSWORD:earth_app_dev}
+    hikari:
+      pool-name: earth-correspondent
+      maximum-pool-size: 16
+      minimum-idle: 4
+      connection-timeout: 3000
+      connection-init-sql: "SET lock_timeout = '3s'; SET statement_timeout = '5s';"
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    url: ${EARTH_DB_URL:jdbc:postgresql://localhost:5433/earth_correspondent}
+    user: ${EARTH_DB_OWNER_USER:postgres}
+    password: ${EARTH_DB_OWNER_PASSWORD:earth_owner_dev}
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+earth:
+  mars-base-url: ${MARS_BASE_URL:http://localhost:8080}
