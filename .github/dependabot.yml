@@ -75,3 +75,6 @@ updates:
       - dependency-name: '*'
         update-types:
           - version-update:semver-major
+      # Stay pinned to Java 21 LTS (Dependabot parses maven 3.9->3.10 as minor despite JDK 21->27)
+      - dependency-name: 'maven'
+      - dependency-name: 'eclipse-temurin'
