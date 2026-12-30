@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Production pipelines should pin base images to immutable @sha256 digests (e.g., eclipse-temurin:21-jre-alpine@sha256:...).
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /src
 COPY backend/pom.xml backend/pom.xml
 COPY backend/bom-wire-contract/pom.xml backend/bom-wire-contract/pom.xml
