@@ -47,6 +47,7 @@ public class DevDemoDataSeeder implements ApplicationRunner {
 
     public static final String DEMO_CUSTOMER_EMAIL = "aria.vance@gale.mars";
     public static final String DEMO_CUSTOMER_2_EMAIL = "kael.thorne@hellas.mars";
+    public static final String DEMO_EARTH_CUSTOMER_EMAIL = "elena.rossi@london.earth";
     public static final String DEMO_OPS_EMAIL = "ops@bankofmars.local";
     public static final String DEMO_ADMIN_EMAIL = "admin@bankofmars.local";
 
@@ -100,6 +101,7 @@ public class DevDemoDataSeeder implements ApplicationRunner {
         // 1. Seed demo users
         UUID ariaId = createUser(DEMO_CUSTOMER_EMAIL, "+14155550101", DEMO_CUSTOMER_PW, "MARS", "GALE", List.of("CUSTOMER"), now);
         UUID kaelId = createUser(DEMO_CUSTOMER_2_EMAIL, "+14155550102", DEMO_CUSTOMER_PW, "MARS", "HELLAS", List.of("CUSTOMER"), now);
+        UUID elenaId = createUser(DEMO_EARTH_CUSTOMER_EMAIL, "+442079460105", DEMO_CUSTOMER_PW, "EARTH", null, List.of("CUSTOMER"), now);
         UUID opsId = createUser(DEMO_OPS_EMAIL, "+14155550103", DEMO_OPS_PW, "MARS", "OLYMPUS", List.of("OPS", "CUSTOMER"), now);
         UUID adminId = createUser(DEMO_ADMIN_EMAIL, "+14155550104", DEMO_ADMIN_PW, "MARS", "GALE", List.of("ADMIN", "OPS", "AUDITOR", "CUSTOMER"), now);
 
@@ -109,11 +111,18 @@ public class DevDemoDataSeeder implements ApplicationRunner {
         UUID ariaChecking = openFundedAccount(ariaId, "UNI-GALE-DEMO-0001", "CHECKING", 2_500_000L, reserveUni, vd, now);
         UUID ariaSavings = openFundedAccount(ariaId, "UNI-GALE-DEMO-0002", "SAVINGS", 10_000_000L, reserveUni, vd, now);
         UUID kaelChecking = openFundedAccount(kaelId, "UNI-HELLAS-DEMO-0001", "CHECKING", 1_850_000L, reserveUni, vd, now);
+        openFundedAccount(elenaId, "UNI-EARTH-DEMO-0001", "CHECKING", 1_200_000L, reserveUni, vd, now);
 
-        // Funding instrument for E2M demo
+        // Funding instruments for E2M demo
         accountRepo.insertFundingInstrument(
                 UUID.randomUUID(), ariaId, "BANK_ACCOUNT",
                 "demo-ext-hash-aria-usd-4482", "USD-****-4482", Currency.USD, now);
+        accountRepo.insertFundingInstrument(
+                UUID.randomUUID(), elenaId, "BANK_ACCOUNT",
+                "demo-ext-hash-elena-gbp-7712", "GBP-****-7712", Currency.GBP, now);
+        accountRepo.insertFundingInstrument(
+                UUID.randomUUID(), elenaId, "BANK_ACCOUNT",
+                "demo-ext-hash-elena-usd-9024", "USD-****-9024", Currency.USD, now);
 
         // 3. Seed signing keys (ADR-008)
         seedSigningKey("mars-ed25519-2026-q4", "MARS", "ACTIVE", now.minus(Duration.ofDays(10)), now.plus(Duration.ofDays(90)), now);

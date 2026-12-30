@@ -115,6 +115,7 @@ Seeded logins (`demo` / `dev` profiles only):
 |---|---|---|
 | `aria.vance@gale.mars` | `MarsDemoPass!2026` | `CUSTOMER` (Gale) |
 | `kael.thorne@hellas.mars` | `MarsDemoPass!2026` | `CUSTOMER` (Hellas) |
+| `elena.rossi@london.earth` | `MarsDemoPass!2026` | `CUSTOMER` (Earth · `GBP`/`USD`) |
 | `ops@bankofmars.local` | `MarsOpsPass!2026` | `OPS` |
 | `admin@bankofmars.local` | `MarsAdminPass!2026` | `ADMIN`, `OPS`, `AUDITOR` |
 

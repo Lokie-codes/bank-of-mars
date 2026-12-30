@@ -100,6 +100,7 @@ export function LoginPage() {
               Running with an in-browser simulated Mars Core API. Sign in with any password as{' '}
               <span className="font-mono">aria.vance@gale.mars</span>,{' '}
               <span className="font-mono">kael.thorne@hellas.mars</span>,{' '}
+              <span className="font-mono">elena.rossi@london.earth</span>,{' '}
               <span className="font-mono">ops@bankofmars.local</span>, or{' '}
               <span className="font-mono">admin@bankofmars.local</span>.
             </AlertBanner>

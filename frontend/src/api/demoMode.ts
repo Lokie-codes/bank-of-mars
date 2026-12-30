@@ -44,6 +44,14 @@ const DEMO_USERS: CurrentUser[] = [
     colonyCode: 'GALE',
     status: 'ACTIVE',
   },
+  {
+    userId: '2520643b-14f3-413c-b5cb-a7c5a18a0486',
+    email: 'elena.rossi@london.earth',
+    roles: ['CUSTOMER'],
+    residence: 'EARTH',
+    colonyCode: null,
+    status: 'ACTIVE',
+  },
 ];
 
 const DEMO_USER_STORAGE_KEY = 'bom-demo-user-email';
@@ -146,19 +154,49 @@ let demoAccounts: DemoAccount[] = [
     status: 'ACTIVE',
     balanceMinor: 5_000_000,
   },
+  {
+    id: '11111111-1111-4111-8111-111111111106',
+    ownerEmail: 'elena.rossi@london.earth',
+    accountNumber: 'UNI-EARTH-DEMO-0001',
+    type: 'CHECKING',
+    accountClass: 'LIABILITY',
+    normalSide: 'CREDIT',
+    currency: 'UNI',
+    status: 'ACTIVE',
+    balanceMinor: 1_200_000,
+  },
 ];
 
 const toPublicAccount = ({ ownerEmail: _ownerEmail, ...acct }: DemoAccount): Account => acct;
 
-let demoFunding: FundingInstrument[] = [
+type DemoFunding = FundingInstrument & { ownerEmail: string };
+let demoFunding: DemoFunding[] = [
   {
     id: '22222222-2222-4222-8222-222222222201',
+    ownerEmail: 'aria.vance@gale.mars',
     kind: 'BANK_ACCOUNT',
     maskedDisplay: 'USD-****-4482',
     currency: 'USD',
     status: 'ACTIVE',
   },
+  {
+    id: '22222222-2222-4222-8222-222222222202',
+    ownerEmail: 'elena.rossi@london.earth',
+    kind: 'BANK_ACCOUNT',
+    maskedDisplay: 'GBP-****-7712',
+    currency: 'GBP',
+    status: 'ACTIVE',
+  },
+  {
+    id: '22222222-2222-4222-8222-222222222203',
+    ownerEmail: 'elena.rossi@london.earth',
+    kind: 'BANK_ACCOUNT',
+    maskedDisplay: 'USD-****-9024',
+    currency: 'USD',
+    status: 'ACTIVE',
+  },
 ];
+const toPublicFunding = ({ ownerEmail: _ownerEmail, ...fi }: DemoFunding): FundingInstrument => fi;
 
 let demoTransfers: Transfer[] = [
   {
@@ -268,6 +306,20 @@ const demoLedger: Record<string, LedgerEntry[]> = {
       sourceType: 'ISSUANCE',
       side: 'CREDIT',
       amountMinor: 5_000_000,
+      currency: 'UNI',
+      valueDate: new Date().toISOString().slice(0, 10),
+      msdValueDate: Math.floor(calcMsd()),
+      createdAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    },
+  ],
+  '11111111-1111-4111-8111-111111111106': [
+    {
+      id: '33333333-3333-4333-8333-333333330006',
+      sequence: 9186,
+      journalId: '44444444-4444-4444-8444-444444440006',
+      sourceType: 'ISSUANCE',
+      side: 'CREDIT',
+      amountMinor: 1_200_000,
       currency: 'UNI',
       valueDate: new Date().toISOString().slice(0, 10),
       msdValueDate: Math.floor(calcMsd()),
@@ -402,7 +454,7 @@ export async function handleDemoRequest<T>(
       throw new BomApiError({
         status: 401,
         code: 'UNAUTHORIZED',
-        message: 'Unknown demo user. Try aria.vance@gale.mars, kael.thorne@hellas.mars, ops@bankofmars.local, or admin@bankofmars.local.',
+        message: 'Unknown demo user. Try aria.vance@gale.mars, kael.thorne@hellas.mars, elena.rossi@london.earth, ops@bankofmars.local, or admin@bankofmars.local.',
       });
     }
     setActiveDemoUser(matched.email);
@@ -445,7 +497,7 @@ export async function handleDemoRequest<T>(
     const created: DemoAccount = {
       id: makeUuid(),
       ownerEmail: active.email,
-      accountNumber: `UNI-${active.colonyCode}-DEMO-000${ownedCount + 1}`,
+      accountNumber: `UNI-${active.colonyCode ?? 'EARTH'}-DEMO-000${ownedCount + 1}`,
       type: req.type,
       accountClass: 'LIABILITY',
       normalSide: 'CREDIT',
@@ -462,19 +514,22 @@ export async function handleDemoRequest<T>(
     return { items: demoLedger[id] ?? [], nextCursor: null, hasMore: false } as T;
   }
   if (method === 'GET' && cleanPath === '/funding-instruments') {
-    return { items: demoFunding } as T;
+    const active = getActiveDemoUser();
+    return { items: demoFunding.filter((f) => f.ownerEmail === active.email).map(toPublicFunding) } as T;
   }
   if (method === 'POST' && cleanPath === '/funding-instruments') {
+    const active = getActiveDemoUser();
     const req = body as { kind: FundingInstrument['kind']; currency: 'USD' | 'GBP'; externalRefToken: string };
-    const created: FundingInstrument = {
+    const created: DemoFunding = {
       id: makeUuid(),
+      ownerEmail: active.email,
       kind: req.kind,
       maskedDisplay: `${req.currency}-****-${req.externalRefToken.slice(-4)}`,
       currency: req.currency,
       status: 'ACTIVE',
     };
     demoFunding = [...demoFunding, created];
-    return created as T;
+    return toPublicFunding(created) as T;
   }
 
   // Quotes & Transfers
