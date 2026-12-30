@@ -27,6 +27,11 @@ class AnalyticsServiceIT extends BaseIntegrationTest {
         var timeSvc = new TimeAndLinkService(clock, new ConjunctionCalendarRepository(appJdbc()));
         var analytics = new AnalyticsService(appJdbc(), timeSvc, clock);
 
+        var galeBefore = analytics.colonies().stream()
+                .filter(c -> "GALE".equals(c.colonyCode()))
+                .findFirst()
+                .orElseThrow();
+
         UUID u1 = insertUser("an-1-" + UUID.randomUUID() + "@mars.local", "GALE");
         UUID a1 = insertAccount(u1, "MRS-GALE-A1-" + UUID.randomUUID().toString().substring(0, 6), 50_000L);
         UUID a2 = insertAccount(u1, "MRS-GALE-A2-" + UUID.randomUUID().toString().substring(0, 6), 25_000L);
@@ -53,11 +58,12 @@ class AnalyticsServiceIT extends BaseIntegrationTest {
         assertThat(colonies).extracting(AnalyticsService.ColonyBreakdown::colonyCode)
                 .contains("GALE", "HELLAS", "OLYMPUS");
         var gale = colonies.stream().filter(c -> "GALE".equals(c.colonyCode())).findFirst().orElseThrow();
-        // Verify balance is NOT multiplied by (accounts x transfers) Cartesian fanout!
-        assertThat(gale.totalBalanceMinor()).isEqualTo(75_000L);
-        assertThat(gale.volumeMinor()).isEqualTo(3_000L);
-        assertThat(gale.accountCount()).isEqualTo(2L);
-        assertThat(gale.transferCount()).isEqualTo(2L);
+        // Assert exact deltas against pre-test baseline (shared singleton Testcontainer DB)
+        // to verify balance/volume are NOT multiplied by (accounts x transfers) Cartesian fanout.
+        assertThat(gale.totalBalanceMinor() - galeBefore.totalBalanceMinor()).isEqualTo(75_000L);
+        assertThat(gale.volumeMinor() - galeBefore.volumeMinor()).isEqualTo(3_000L);
+        assertThat(gale.accountCount() - galeBefore.accountCount()).isEqualTo(2L);
+        assertThat(gale.transferCount() - galeBefore.transferCount()).isEqualTo(2L);
     }
 
     private UUID insertUser(String email, String colony) {

@@ -82,7 +82,7 @@ jobs:
           cache-dependency-path: backend/**/pom.xml
 
       - name: Verify build and test suites (excluding StressBenchmarkHarnessIT)
-        run: mvn -f backend/pom.xml -B -ntp verify -Pit "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
+        run: mvn -f backend/pom.xml -B -ntp verify -Pit "-Dit.test=**/*IT,!**/*StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
 
       - name: Upload test reports
         if: always()
