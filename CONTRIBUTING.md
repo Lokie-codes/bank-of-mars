@@ -1,93 +1,67 @@
-# Contributing to Bank of Mars
+# Contributing
 
-Thanks for taking a look at **Bank of Mars**! Whether you are exploring the codebase or opening a PR, this guide covers the workflow and quality gates.
+Thanks for contributing to **Bank of Mars**. This guide covers local setup, engineering invariants, and the checks CI enforces on every PR.
 
-## Development Setup
+## Local Setup
 
-### Backend (`backend/`)
-- Requires **Java 21**, **Maven 3.9+**, and **Docker** (for Testcontainers / Compose).
-- Start the local stack (`demo` profile with seeded accounts; `docker-compose.yml` binds host ports to `127.0.0.1` for local dev/demo only and defaults `MARS_APP_HOST_PORT` to `18080`):
+Prerequisites: **Java 21**, **Maven 3.9+**, **Node.js 22+**, and **Docker** (for Compose / Testcontainers).
 
-  **PowerShell (Windows):**
-  ```powershell
-  $env:SPRING_PROFILES_ACTIVE = "demo"
-  $env:MARS_APP_HOST_PORT = "18080"
+```bash
+# 1. Backend stack (demo profile, loopback-bound on port 18080)
+SPRING_PROFILES_ACTIVE=demo MARS_APP_HOST_PORT=18080 \
   docker compose -f backend/infra/docker-compose.yml up -d --build
-  ```
 
-  **Bash (macOS/Linux):**
-  ```bash
-  SPRING_PROFILES_ACTIVE=demo MARS_APP_HOST_PORT=18080 \
-    docker compose -f backend/infra/docker-compose.yml up -d --build
-  ```
-
-### Frontend (`frontend/`)
-- Requires **Node.js 22+**.
-- `.env.example` already defaults to `VITE_API_TARGET=http://127.0.0.1:18080`, matching Docker Compose and Playwright. Copy it to `.env.local` and start the dev server:
-
-  **PowerShell (Windows):**
-  ```powershell
-  cd frontend
-  Copy-Item .env.example .env.local
-  npm ci
-  npm run dev
-  ```
-
-  **Bash (macOS/Linux):**
-  ```bash
-  cd frontend
-  cp .env.example .env.local
-  npm ci
-  npm run dev
-  ```
-- For a standalone static demo without Docker or a live backend, set `VITE_DEMO_MODE=true` in `.env.local` (runs the in-browser simulated Mars Core API; sign in with `aria.vance@gale.mars` / any password).
-
-## Quality Gates Before Opening a PR
-
-### Frontend
-```bash
-cd frontend
-npm run typecheck
-npm run lint
-npm run test
-npm run build
+# 2. Frontend portal (http://127.0.0.1:5173, proxies /api -> :18080)
+cd frontend && cp .env.example .env.local && npm ci && npm run dev
 ```
 
-### Backend & API Contract
+<details>
+<summary>Windows (PowerShell)</summary>
 
-(`StressBenchmarkHarnessIT` is excluded from default/CI verification runs to avoid noisy shared-runner benchmarks.)
-
-**Bash (macOS/Linux):**
-```bash
-mvn -f backend/pom.xml test -B
-# With Docker running (integration + chaos + property tests):
-mvn -f backend/pom.xml verify -Pit -B "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
-# Optional local stress benchmark (generates uncommitted results/java-bench-measured.json):
-./backend/bom-load-harness/run-stress-bench.sh --mode java-pg16
-# OpenAPI lint:
-npx --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml
-```
-
-**PowerShell (Windows):**
 ```powershell
-mvn -f backend/pom.xml test -B
-# With Docker running (integration + chaos + property tests):
-mvn -f backend/pom.xml verify -Pit -B "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
-# Optional local stress benchmark (generates uncommitted results/java-bench-measured.json):
-.\backend\bom-load-harness\run-stress-bench.ps1 -Mode java-pg16
-# OpenAPI lint:
-npx.cmd --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml
+$env:SPRING_PROFILES_ACTIVE = "demo"; $env:MARS_APP_HOST_PORT = "18080"
+docker compose -f backend/infra/docker-compose.yml up -d --build
+
+cd frontend; Copy-Item .env.example .env.local; npm ci; npm run dev
 ```
 
-If you change `docs/api/openapi.yaml`, regenerate the frontend TypeScript types:
+</details>
+
+To work on the UI without Docker, set `VITE_DEMO_MODE=true` in `frontend/.env.local`.
+
+## Workflow & Quality Gates
+
+1. Branch from `master` with a descriptive prefix (`feat/`, `fix/`, `docs/`, `chore/`).
+2. Keep PRs focused — one concern per PR, with tests covering behavior changes.
+3. Run the relevant checks before pushing:
+
 ```bash
-cd frontend && npm run gen:api
+# Frontend (also covers e2e/ and Vite/Playwright configs)
+cd frontend
+npm run typecheck && npm run lint && npm run test && npm run build
+
+# Backend unit, jqwik property & ArchUnit tests (no Docker required)
+mvn -f backend/pom.xml test -B
+
+# Backend integration & chaos tests (requires Docker)
+mvn -f backend/pom.xml verify -Pit -B "-Dit.test=**/*IT,!**/*StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
+
+# OpenAPI contract lint
+npx --yes @stoplight/spectral-cli@6.17.1 lint docs/api/openapi.yaml --ruleset .spectral.yaml --fail-severity=error
 ```
 
-## Conventions
+If you change `docs/api/openapi.yaml`, regenerate the frontend client types (`cd frontend && npm run gen:api`) — CI fails on contract drift.
 
-- **Money math:** Always use integer minor units (`int64` / `BigDecimal` on backend, `bigint` on frontend). Never use floating-point types for balances, fees, or transfers.
-- **Commits:** Use concise Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
-- **PRs:** Keep changes focused, update docs/ADRs when behavior or contracts change, and describe how you verified your work.
-- **Versioning:** Components are versioned independently (`backend/` `0.1.0-SNAPSHOT`, `frontend/` `1.0.0`, OpenAPI `2.2.0`).
-- **Security & Conduct:** Never commit real secrets, `.env` files, or private keys. Seeded demo credentials are strictly for local `demo`/`dev` profiles. See [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+## Engineering Rules
+
+- **Exact money math:** Use `int64` minor units (`long` / `BigDecimal` on backend, `bigint` on frontend). Never use `float`/`double` for balances, fees, or transfers (`ArchitectureRulesTest` enforces this).
+- **Schema changes:** Add a new numbered Flyway migration under `backend/**/db/migration/` rather than editing applied migrations on shared branches, and keep reference snapshots under `docs/db/` aligned.
+- **API & architecture changes:** Update `docs/api/openapi.yaml` and add or amend an ADR in [docs/adr/](docs/adr/README.md) when changing boundaries, protocols, or invariants.
+- **Commits:** Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- **Secrets:** Never commit `.env` files, private keys, or real credentials. Seeded logins belong strictly to local `demo`/`dev` profiles.
+
+## Security, Conduct & Licensing
+
+- **Security:** Report vulnerabilities privately — see [SECURITY.md](SECURITY.md).
+- **Conduct:** Participation is governed by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- **Licensing:** By submitting a pull request, you agree that your contribution will be licensed under the repository's [MIT License](LICENSE).

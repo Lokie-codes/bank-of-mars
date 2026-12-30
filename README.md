@@ -228,6 +228,10 @@ Latest verified snapshot (full breakdown in [docs/TEST_STRATEGY.md](docs/TEST_ST
 | Quality & Ops | [Test Strategy](docs/TEST_STRATEGY.md) · [Operations & Economics](docs/OPERATIONS_AND_ECONOMICS.md) |
 | Governance | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) |
 
+## Contributing
+
+Contributions, bug reports, and architecture discussions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, quality gates, and PR conventions, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations. Report security issues privately per [SECURITY.md](SECURITY.md).
+
 ## License
 
-[MIT](LICENSE)
+Released under the [MIT License](LICENSE) — Copyright © 2026 Lokesh Sinduluri.
