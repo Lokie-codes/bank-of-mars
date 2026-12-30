@@ -1,5 +1,13 @@
 # Bank of Mars
 
+[![Live Demo](https://img.shields.io/badge/demo-live%20on%20Vercel-E07148?style=flat-square)](https://bank-of-mars-demo.vercel.app)
+[![Backend CI](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/frontend-ci.yml)
+[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0.3%20(v2.2.0)-6FB39A?style=flat-square)](docs/api/openapi.yaml)
+[![Java 21](https://img.shields.io/badge/Java-21%20%7C%20Spring%20Boot%203.4.5-3E665A?style=flat-square)](backend/)
+[![React 19](https://img.shields.io/badge/React-19%20%7C%20TypeScript%20%7C%20Vite-9D3E1A?style=flat-square)](frontend/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-56423C?style=flat-square)](LICENSE)
+
 **Live Interactive Demo:** **[https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app)** *(runs in `VITE_DEMO_MODE=true` with an in-browser simulated Mars Core API — sign in with `aria.vance@gale.mars` / any password; run Docker Compose locally for the live Java/PostgreSQL backend).*
 
 **Bank of Mars** is a full-stack, two-planet core banking platform built around one real physical constraint: Earth and Mars sit **3 to 22 minutes apart at the speed of light** (`54.6–401M km`), and every ~26 months (**779.94 days**) solar conjunction forces a ~**14-sol** uplink communications moratorium.
@@ -23,7 +31,7 @@ It pairs a **Java 21 / Spring Boot 3.4.5** modular banking backend (`backend/`) 
 | Backend (`bom-mars-core`, `bom-earth-correspondent`, `bom-wire-contract`) | **Implemented & verified** | `mvn verify -Pit -B` → **294 passed, 0 failed, 0 skipped** (`StressBenchmarkHarnessIT` excluded to preserve saved benchmark JSON) |
 | Frontend Portal (`frontend/`) | **Implemented & verified** | `typecheck` `0` · `lint` `0` · `build` `0` · **32/32 Vitest passed** (13 files) · **Live Chrome Playwright E2E passed** (0 console/HTTP/page errors) |
 | OpenAPI Contract ([docs/api/openapi.yaml](docs/api/openapi.yaml)) | **v2.2.0** | **49 paths, 53 operations** · Spectral lint exit `0` (`0` errors) · Live Swagger UI on Mars (`50` paths) & Earth (`3` paths) |
-| Observability (`backend/infra/`) | **Configured & live-captured** | **5 Grafana dashboards (91 panels)**, **20 Prometheus alerts**, Loki 3.3.2 + Promtail (`5/6` Prometheus targets `UP`; see Tempo note below) |
+| Observability (`backend/infra/`) | **Configured & live-captured** | **5 Grafana dashboards (91 panels)**, **20 Prometheus alerts**, Loki 3.3.2 + Promtail + Tempo 2.6.1 (**`6/6` Prometheus targets `UP`**) |
 | Live Demo Deployment | **Deployed (Vercel)** | [https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app) (`VITE_DEMO_MODE=true` static SPA; all deep links verified HTTP `200`) |
 | Stress Benchmark (`backend/bom-load-harness/`) | **Measured** | PG16 burst: **118.14 TPS**, p95 **174.25 ms**, **0 errors** · Ed25519: **1,716.63 ops/s** |
 
@@ -188,15 +196,13 @@ All screenshots below were captured against the running local stack after a live
 
 ### Prometheus & OpenAPI / Swagger UI
 
-| Prometheus Targets (`5/6 UP`) | Prometheus Alert Rules |
+| Prometheus Targets (`6/6 UP`) | Prometheus Alert Rules |
 |---|---|
 | ![Prometheus Targets](docs/screenshots/prometheus-targets.png) | ![Prometheus Alerts](docs/screenshots/prometheus-alerts.png) |
 
 | Mars Core Swagger UI (`v2.2.0 OAS 3.1`) |
 |---|
 | ![Swagger UI](docs/screenshots/swagger-ui.png) |
-
-> **Observed note from live capture:** `bom-tempo` (2.6.1) exited on startup with `mkdir /tmp/tempo/blocks: permission denied`, so Prometheus reported `5/6` targets `UP` (`earth-correspondent`, `mars-core`, `loki`, `promtail`, `otel-collector`) and `ServiceTargetDown` firing for `tempo`. All other telemetry pipelines (Prometheus metrics, Loki/Promtail structured logs, and Grafana dashboards) served live data cleanly.
 
 ---
 
@@ -228,6 +234,7 @@ All 5 dashboards auto-provision under `backend/infra/grafana/dashboards/` (`91` 
 - **[docs/adr/README.md](docs/adr/README.md)** — 12 Architecture Decision Records (`ADR-001` through `ADR-012`).
 - **[docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md)** — Pre-implementation 26-perspective audit scorecard.
 - **[PRODUCT.md](PRODUCT.md)** — Core product purpose, domain rules, and scope commitments.
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Local setup, quality gates, and PR conventions.
 - **[docs/db/schema.sql](docs/db/schema.sql)** & **[docs/db/earth_correspondent.sql](docs/db/earth_correspondent.sql)** — Reference PostgreSQL 16 DDL.
 
 ---
