@@ -97,8 +97,11 @@ export function LoginPage() {
 
           {IS_DEMO_MODE ? (
             <AlertBanner tone="warning" title="Interactive Static Demo">
-              Running with an in-browser simulated Mars Core API. Sign in with{' '}
-              <span className="font-mono">aria.vance@gale.mars</span> (any password) to explore every screen.
+              Running with an in-browser simulated Mars Core API. Sign in with any password as{' '}
+              <span className="font-mono">aria.vance@gale.mars</span>,{' '}
+              <span className="font-mono">kael.thorne@hellas.mars</span>,{' '}
+              <span className="font-mono">ops@bankofmars.local</span>, or{' '}
+              <span className="font-mono">admin@bankofmars.local</span>.
             </AlertBanner>
           ) : null}
 

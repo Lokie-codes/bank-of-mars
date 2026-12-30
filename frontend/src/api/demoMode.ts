@@ -11,14 +11,71 @@ import type {
 import { BomApiError } from './errors';
 import { convertMinorIndicative } from '@/lib/money';
 
-const DEMO_USER: CurrentUser = {
-  userId: '2520643b-14f3-413c-b5cb-a7c5a18a0482',
-  email: 'aria.vance@gale.mars',
-  roles: ['CUSTOMER'],
-  residence: 'MARS',
-  colonyCode: 'GALE',
-  status: 'ACTIVE',
-};
+const DEMO_USERS: CurrentUser[] = [
+  {
+    userId: '2520643b-14f3-413c-b5cb-a7c5a18a0482',
+    email: 'aria.vance@gale.mars',
+    roles: ['CUSTOMER'],
+    residence: 'MARS',
+    colonyCode: 'GALE',
+    status: 'ACTIVE',
+  },
+  {
+    userId: '2520643b-14f3-413c-b5cb-a7c5a18a0483',
+    email: 'kael.thorne@hellas.mars',
+    roles: ['CUSTOMER'],
+    residence: 'MARS',
+    colonyCode: 'HELLAS',
+    status: 'ACTIVE',
+  },
+  {
+    userId: '2520643b-14f3-413c-b5cb-a7c5a18a0484',
+    email: 'ops@bankofmars.local',
+    roles: ['OPS', 'CUSTOMER'],
+    residence: 'MARS',
+    colonyCode: 'OLYMPUS',
+    status: 'ACTIVE',
+  },
+  {
+    userId: '2520643b-14f3-413c-b5cb-a7c5a18a0485',
+    email: 'admin@bankofmars.local',
+    roles: ['ADMIN', 'OPS', 'AUDITOR', 'CUSTOMER'],
+    residence: 'MARS',
+    colonyCode: 'GALE',
+    status: 'ACTIVE',
+  },
+];
+
+const DEMO_USER_STORAGE_KEY = 'bom-demo-user-email';
+
+function getActiveDemoUser(): CurrentUser {
+  try {
+    const saved = sessionStorage.getItem(DEMO_USER_STORAGE_KEY);
+    if (saved) {
+      const found = DEMO_USERS.find((u) => u.email.toLowerCase() === saved.toLowerCase());
+      if (found) return found;
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return DEMO_USERS[0]!;
+}
+
+function setActiveDemoUser(email: string): void {
+  try {
+    sessionStorage.setItem(DEMO_USER_STORAGE_KEY, email.toLowerCase());
+  } catch {
+    // Ignore storage access restrictions
+  }
+}
+
+function clearActiveDemoUser(): void {
+  try {
+    sessionStorage.removeItem(DEMO_USER_STORAGE_KEY);
+  } catch {
+    // Ignore storage access restrictions
+  }
+}
 
 const nowIso = () => new Date().toISOString();
 const calcMsd = (ms = Date.now()) => (ms - Date.UTC(2000, 0, 6, 0, 0, 0)) / 88_775_244.09 + 44_796;
@@ -32,9 +89,11 @@ const formatMtc = (msd: number) => {
 };
 
 let seqCounter = 9185;
-let demoAccounts: Account[] = [
+type DemoAccount = Account & { ownerEmail: string };
+let demoAccounts: DemoAccount[] = [
   {
     id: '11111111-1111-4111-8111-111111111102',
+    ownerEmail: 'aria.vance@gale.mars',
     accountNumber: 'UNI-GALE-DEMO-0002',
     type: 'SAVINGS',
     accountClass: 'LIABILITY',
@@ -45,6 +104,7 @@ let demoAccounts: Account[] = [
   },
   {
     id: '11111111-1111-4111-8111-111111111101',
+    ownerEmail: 'aria.vance@gale.mars',
     accountNumber: 'UNI-GALE-DEMO-0001',
     type: 'CHECKING',
     accountClass: 'LIABILITY',
@@ -53,7 +113,42 @@ let demoAccounts: Account[] = [
     status: 'ACTIVE',
     balanceMinor: 2_500_000,
   },
+  {
+    id: '11111111-1111-4111-8111-111111111103',
+    ownerEmail: 'kael.thorne@hellas.mars',
+    accountNumber: 'UNI-HELLAS-DEMO-0001',
+    type: 'CHECKING',
+    accountClass: 'LIABILITY',
+    normalSide: 'CREDIT',
+    currency: 'UNI',
+    status: 'ACTIVE',
+    balanceMinor: 1_850_000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111104',
+    ownerEmail: 'ops@bankofmars.local',
+    accountNumber: 'UNI-OLYMPUS-OPS-0001',
+    type: 'CHECKING',
+    accountClass: 'LIABILITY',
+    normalSide: 'CREDIT',
+    currency: 'UNI',
+    status: 'ACTIVE',
+    balanceMinor: 500_000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111105',
+    ownerEmail: 'admin@bankofmars.local',
+    accountNumber: 'UNI-GALE-ADMIN-0001',
+    type: 'CHECKING',
+    accountClass: 'LIABILITY',
+    normalSide: 'CREDIT',
+    currency: 'UNI',
+    status: 'ACTIVE',
+    balanceMinor: 5_000_000,
+  },
 ];
+
+const toPublicAccount = ({ ownerEmail: _ownerEmail, ...acct }: DemoAccount): Account => acct;
 
 let demoFunding: FundingInstrument[] = [
   {
@@ -131,6 +226,48 @@ const demoLedger: Record<string, LedgerEntry[]> = {
       sourceType: 'ISSUANCE',
       side: 'CREDIT',
       amountMinor: 2_500_000,
+      currency: 'UNI',
+      valueDate: new Date().toISOString().slice(0, 10),
+      msdValueDate: Math.floor(calcMsd()),
+      createdAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    },
+  ],
+  '11111111-1111-4111-8111-111111111103': [
+    {
+      id: '33333333-3333-4333-8333-333333330003',
+      sequence: 9183,
+      journalId: '44444444-4444-4444-8444-444444440003',
+      sourceType: 'ISSUANCE',
+      side: 'CREDIT',
+      amountMinor: 1_850_000,
+      currency: 'UNI',
+      valueDate: new Date().toISOString().slice(0, 10),
+      msdValueDate: Math.floor(calcMsd()),
+      createdAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    },
+  ],
+  '11111111-1111-4111-8111-111111111104': [
+    {
+      id: '33333333-3333-4333-8333-333333330004',
+      sequence: 9184,
+      journalId: '44444444-4444-4444-8444-444444440004',
+      sourceType: 'ISSUANCE',
+      side: 'CREDIT',
+      amountMinor: 500_000,
+      currency: 'UNI',
+      valueDate: new Date().toISOString().slice(0, 10),
+      msdValueDate: Math.floor(calcMsd()),
+      createdAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    },
+  ],
+  '11111111-1111-4111-8111-111111111105': [
+    {
+      id: '33333333-3333-4333-8333-333333330005',
+      sequence: 9185,
+      journalId: '44444444-4444-4444-8444-444444440005',
+      sourceType: 'ISSUANCE',
+      side: 'CREDIT',
+      amountMinor: 5_000_000,
       currency: 'UNI',
       valueDate: new Date().toISOString().slice(0, 10),
       msdValueDate: Math.floor(calcMsd()),
@@ -259,6 +396,16 @@ export async function handleDemoRequest<T>(
 
   // Auth
   if (method === 'POST' && cleanPath === '/auth/login') {
+    const email = ((body as { email?: string } | undefined)?.email ?? '').trim().toLowerCase();
+    const matched = DEMO_USERS.find((u) => u.email.toLowerCase() === email);
+    if (!matched) {
+      throw new BomApiError({
+        status: 401,
+        code: 'UNAUTHORIZED',
+        message: 'Unknown demo user. Try aria.vance@gale.mars, kael.thorne@hellas.mars, ops@bankofmars.local, or admin@bankofmars.local.',
+      });
+    }
+    setActiveDemoUser(matched.email);
     return {
       accessToken: 'demo-access-token',
       refreshToken: 'demo-refresh-token-012345678901234567890123',
@@ -278,21 +425,27 @@ export async function handleDemoRequest<T>(
     return { message: 'Demo mode: registration request accepted (simulated).' } as T;
   }
   if (method === 'POST' && cleanPath === '/auth/logout') {
+    clearActiveDemoUser();
     return undefined as T;
   }
   if (method === 'GET' && cleanPath === '/auth/me') {
-    return DEMO_USER as T;
+    return getActiveDemoUser() as T;
   }
 
   // Accounts & Funding
   if (method === 'GET' && cleanPath === '/accounts') {
-    return { items: demoAccounts, nextCursor: null, hasMore: false } as T;
+    const active = getActiveDemoUser();
+    const items = demoAccounts.filter((a) => a.ownerEmail === active.email).map(toPublicAccount);
+    return { items, nextCursor: null, hasMore: false } as T;
   }
   if (method === 'POST' && cleanPath === '/accounts') {
+    const active = getActiveDemoUser();
     const req = body as { type: 'CHECKING' | 'SAVINGS' };
-    const created: Account = {
+    const ownedCount = demoAccounts.filter((a) => a.ownerEmail === active.email).length;
+    const created: DemoAccount = {
       id: makeUuid(),
-      accountNumber: `UNI-GALE-DEMO-000${demoAccounts.length + 1}`,
+      ownerEmail: active.email,
+      accountNumber: `UNI-${active.colonyCode}-DEMO-000${ownedCount + 1}`,
       type: req.type,
       accountClass: 'LIABILITY',
       normalSide: 'CREDIT',
@@ -302,7 +455,7 @@ export async function handleDemoRequest<T>(
     };
     demoAccounts = [...demoAccounts, created];
     demoLedger[created.id] = [];
-    return created as T;
+    return toPublicAccount(created) as T;
   }
   if (method === 'GET' && /^\/accounts\/[^/]+\/ledger$/.test(cleanPath)) {
     const id = decodeURIComponent(cleanPath.split('/')[2] ?? '');
