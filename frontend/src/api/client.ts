@@ -1,5 +1,5 @@
 import { BomApiError, getErrorCodeForStatus, isErrorResponse, parseRetryAfter } from './errors';
-import { handleDemoRequest, IS_DEMO_MODE } from './demoMode';
+import { IS_DEMO_MODE } from './demoFlag';
 import type { AuthTokenResponse } from './types';
 
 const REFRESH_STORAGE_KEY = 'bom-refresh-token';
@@ -99,8 +99,12 @@ export async function refreshAccessToken(): Promise<string | null> {
     }
 
     try {
+      // In production with BOM_REFRESH_COOKIE_ENABLED=true, the backend issues an
+      // HttpOnly; Secure; SameSite=Strict `bom_refresh` cookie (sessionStorage remains
+      // the cross-origin/dev fallback).
       const res = await fetch(`${getApiBase()}/auth/refresh`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ refreshToken: currentRefresh }),
       });
@@ -173,6 +177,7 @@ async function executeFetch(path: string, options: ApiRequestOptions, bearer: st
 
   return fetch(buildUrl(path, options.query), {
     method: options.method ?? 'GET',
+    credentials: 'same-origin',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     signal: options.signal,
@@ -181,6 +186,7 @@ async function executeFetch(path: string, options: ApiRequestOptions, bearer: st
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   if (IS_DEMO_MODE) {
+    const { handleDemoRequest } = await import('./demoMode');
     return handleDemoRequest<T>(path, options.method ?? 'GET', options.body, options.query);
   }
   const useAuth = options.auth !== false;

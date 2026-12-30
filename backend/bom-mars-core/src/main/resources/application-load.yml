@@ -11,6 +11,8 @@ management:
       probability: ${BOM_TRACING_SAMPLING:0.05}
 
 bom:
+  security:
+    expose-prometheus-publicly: true
   ledger:
     system-account-shards: ${BOM_SYSTEM_ACCOUNT_SHARDS:1}
   settlement:

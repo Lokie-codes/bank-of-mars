@@ -1,0 +1,35 @@
+# Production profile — strict fail-fast configuration.
+# Activate with: SPRING_PROFILES_ACTIVE=prod
+# All database credentials, Mars base URL, and trusted Mars Ed25519 public key
+# MUST be supplied via environment variables or secret-manager injection.
+spring:
+  datasource:
+    url: ${EARTH_DB_URL}
+    username: ${EARTH_DB_APP_USER}
+    password: ${EARTH_DB_APP_PASSWORD}
+  flyway:
+    url: ${EARTH_DB_URL}
+    user: ${EARTH_DB_OWNER_USER}
+    password: ${EARTH_DB_OWNER_PASSWORD}
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:9092}
+  endpoint:
+    health:
+      show-details: when_authorized
+  tracing:
+    sampling:
+      probability: ${BOM_TRACING_SAMPLING:0.05}
+
+earth:
+  mars-base-url: ${MARS_BASE_URL}
+  require-known-key: true
+  trusted-mars-key-id: ${EARTH_TRUSTED_MARS_KEY_ID}
+  trusted-mars-public-key-b64: ${EARTH_TRUSTED_MARS_PUBLIC_KEY_B64}
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}

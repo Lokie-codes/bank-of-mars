@@ -1,5 +1,5 @@
 param(
-    [string]$BaseUrl = "http://host.docker.internal:8080/api/v1",
+    [string]$BaseUrl = "http://host.docker.internal:18080/api/v1",
     [string]$AccessToken = $env:BOM_LOAD_TOKEN,
     [string]$FromAccountId = $env:BOM_FROM_ACCOUNT_ID,
     [string]$ToAccountId = $env:BOM_TO_ACCOUNT_ID,

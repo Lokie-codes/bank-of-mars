@@ -1,6 +1,6 @@
 param(
     [string]$Mode = "java-pg16",
-    [string]$BaseUrl = "http://localhost:8080/api/v1",
+    [string]$BaseUrl = "http://localhost:18080/api/v1",
     [string]$AccessToken = $env:BOM_LOAD_TOKEN,
     [int]$Requests = 200,
     [int]$Concurrency = 16

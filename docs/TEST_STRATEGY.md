@@ -8,15 +8,15 @@ This document maps architectural invariants directly to the **implemented and ex
 
 | Layer | Command | Result | Duration |
 |---|---|---|---|
-| **Backend full verify (`-Pit`)** | `mvn -f backend/pom.xml verify -Pit -B "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"` | **294 passed, 0 failed, 0 errors, 0 skipped** | `~59 s` |
+| **Backend full verify (`-Pit`)** | `mvn -f backend/pom.xml verify -Pit -B "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"` | **294 passed, 0 failed, 0 errors, 0 skipped** (`StressBenchmarkHarnessIT` excluded to avoid noisy shared-runner benchmarks) | `~59 s` |
 | — `bom-wire-contract` | (included above) | **71 / 71 passed** | — |
 | — `bom-mars-core` unit / `jqwik` / ArchUnit | (included above) | **195 / 195 passed** | — |
 | — `bom-mars-core` Testcontainers `*IT.java` | (included above) | **22 / 22 passed** (excl. `StressBenchmarkHarnessIT`) | — |
 | — `bom-earth-correspondent` | (included above) | **6 / 6 passed** | — |
 | **Backend unit suite (surefire)** | `mvn -f backend/pom.xml test -B` | **272 passed, 0 failed, 0 errors, 0 skipped** | — |
-| **Live Swagger UI / OpenAPI 3** | HTTP checks on `:8080` and `:8081` | Mars: **50 live paths** · Earth: **3 live paths** (`HTTP 200`) | — |
-| **Static OpenAPI lint (Spectral)** | `npx.cmd --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml` | **0 errors** (exit `0`) | — |
-| **Observability config validation** | `docker compose config`, `promtool`, `tempo -config.verify`, dashboard JSON validator | **All PASS** (5 dashboards, 20 alert rules) | — |
+| **Live Swagger UI / OpenAPI 3** | HTTP checks on Mars (`:8080` direct JVM; `:18080` is Compose default) and Earth (`:8081`) | Mars: **50 live paths** · Earth: **3 live paths** (`HTTP 200`; runtime `OAS 3.1` via `springdoc 2.8.6`) | — |
+| **Static OpenAPI lint (Spectral)** | `npx.cmd --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml` | **0 errors** (exit `0`, OpenAPI `3.0.3` spec `2.2.0`) | — |
+| **Observability config validation** | `docker compose config`, `promtool`, `tempo -config.verify`, dashboard JSON validator | **All PASS** (5 dashboards: 69 viz panels + 22 layout rows; 20 alert rules) | — |
 
 ---
 
@@ -60,11 +60,13 @@ This document maps architectural invariants directly to the **implemented and ex
 | `ConcurrencyAndIdempotencyIT` | 2 | 50-thread opposite-direction zero-deadlock balanced ledger; 10-thread concurrent idempotency claim isolation |
 | `DoubleSpendAndConflictIT` | 5 | 30-thread double-spend drain race (exactly 9 succeed, 21 `INSUFFICIENT_FUNDS`, residual balance `550`, imbalance `0`); idempotency conflict & stale lease recovery; quote ownership/single-use/expiry; maker-checker four-eyes & immutable `audit_log`; AES-256-GCM `transfer_notes` + GDPR erasure |
 | `InterplanetaryWireAndChaosIT` | 4 | Poison-pill `DEAD_LETTER` isolation vs healthy queue drain; expired lease reaper; `T+0` pre-drain sanctions hit + `aml_alerts`; verified ACK closing gross clearing + duplicate ACK idempotency + recon `BREAK_DETECTED`/`CLEAN`/`IN_FLIGHT_ONLY`; conjunction moratorium gate |
-| `StressBenchmarkHarnessIT` | 1 | Runs concurrent PG16 double-entry + Ed25519 sign/verify stress benchmarks and writes `backend/bom-load-harness/results/java-bench-measured.json` |
+| `StressBenchmarkHarnessIT` | 1 | Excluded from default/CI verification runs to avoid noisy shared-runner benchmarks; run locally to execute concurrent PG16 double-entry + Ed25519 sign/verify stress benchmarks and write uncommitted `backend/bom-load-harness/results/java-bench-measured.json` |
 
 ---
 
-## 5. Measured Stress Benchmark (`backend/bom-load-harness/results/java-bench-measured.json`)
+## 5. Measured Stress Benchmark (Local Run — `results/java-bench-measured.json`)
+
+> `backend/bom-load-harness/results/java-bench-measured.json` is **generated locally and not committed** to git. `StressBenchmarkHarnessIT` is excluded from default and CI verification runs to avoid noisy shared-runner benchmark variance. The table below records results from a local execution.
 
 | Workload | Ops | Concurrency | Errors | Throughput | p50 | p95 | p99 | Invariants |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -72,7 +74,7 @@ This document maps architectural invariants directly to the **implemented and ex
 | **Ed25519 Sign + Canonical JSON + Verify** | 500 | 8 virtual threads | **0** | **1,716.63 ops/s** | `3.24 ms` | `9.69 ms` | `34.49 ms` | All verified |
 
 Additional load-harness assets under `backend/bom-load-harness/`:
-- `run-stress-bench.ps1` — supports `-Mode java-pg16` (no `k6` CLI needed) and `-Mode http` (concurrent PowerShell HTTP runner).
+- `run-stress-bench.ps1` (PowerShell) and `run-stress-bench.sh` (Bash) — support `java-pg16` mode (no `k6` CLI needed) and `http` mode (concurrent HTTP runner).
 - `k6/lib/common.js` and `k6/ops-and-analytics.js` — Dockerized `k6` scripts exercising `/status`, `/time/now`, `/earth-link/status`, `/analytics/overview`, `/logs`, and `/audit`.
 
 ---

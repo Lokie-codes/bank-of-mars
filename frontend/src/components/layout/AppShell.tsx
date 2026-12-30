@@ -16,7 +16,7 @@ import { AlertBanner } from '@/components/ui/AlertBanner';
 import { MarsCrest } from './MarsCrest';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '@/features/auth/AuthContext';
-import { IS_DEMO_MODE } from '@/api/demoMode';
+import { IS_DEMO_MODE } from '@/api/demoFlag';
 import { useDualPlanetTime, useEarthLinkStatus } from '@/features/telemetry/hooks';
 import { NotificationsPopover } from '@/features/notifications/NotificationsPopover';
 import { formatDurationCompact, formatUtcDateTime } from '@/lib/marsTime';

@@ -11,8 +11,6 @@ import type {
 import { BomApiError } from './errors';
 import { convertMinorIndicative } from '@/lib/money';
 
-export const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
-
 const DEMO_USER: CurrentUser = {
   userId: '2520643b-14f3-413c-b5cb-a7c5a18a0482',
   email: 'aria.vance@gale.mars',
@@ -110,7 +108,7 @@ let demoTransfers: Transfer[] = [
   },
 ];
 
-let demoLedger: Record<string, LedgerEntry[]> = {
+const demoLedger: Record<string, LedgerEntry[]> = {
   '11111111-1111-4111-8111-111111111102': [
     {
       id: '33333333-3333-4333-8333-333333330001',
