@@ -11,7 +11,7 @@ COPY backend/bom-wire-contract backend/bom-wire-contract
 COPY backend/bom-mars-core backend/bom-mars-core
 RUN mvn -f backend/pom.xml -pl bom-mars-core -am -B -ntp -DskipTests package
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S bom && adduser -S bom -G bom && apk add --no-cache curl
 WORKDIR /app
 COPY --from=build /src/backend/bom-mars-core/target/bom-mars-core-*.jar /app/app.jar

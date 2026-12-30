@@ -11,7 +11,7 @@ COPY backend/bom-wire-contract backend/bom-wire-contract
 COPY backend/bom-earth-correspondent backend/bom-earth-correspondent
 RUN mvn -f backend/pom.xml -pl bom-earth-correspondent -am -B -ntp -DskipTests package
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S bom && adduser -S bom -G bom && apk add --no-cache curl
 WORKDIR /app
 COPY --from=build /src/backend/bom-earth-correspondent/target/bom-earth-correspondent-*.jar /app/app.jar
