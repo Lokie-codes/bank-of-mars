@@ -15,7 +15,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/hanken-grotesk": "^5.2.5",
+    "@fontsource/hanken-grotesk": "^6.0.1",
     "@fontsource/spline-sans-mono": "^5.2.5",
     "@fontsource/wix-madefor-display": "^5.2.5",
     "@hookform/resolvers": "^5.0.1",
