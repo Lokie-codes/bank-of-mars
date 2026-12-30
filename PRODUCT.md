@@ -2,14 +2,17 @@
 
 ## Platform
 
-Backend API (Java 21 / Spring Boot 3 modular monolith with interactive Swagger UI / OpenAPI 3 docs).
+Full-stack two-planet core banking platform pairing a **React 19 + TypeScript + Vite web portal** (`frontend/`), a **live Vercel interactive demo** ([https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app), `VITE_DEMO_MODE=true`), and a **Java 21 / Spring Boot 3.4.5** modular backend with interactive Swagger UI / OpenAPI 3 documentation.
+
+- **Design System (Google Stitch):** [https://stitch.google.com/projects/5500838534077821192](https://stitch.google.com/projects/5500838534077821192) (*Obsidian Vault* Dark / *Regolith Parchment* Light)
 
 ## Stack
 
-- **Mars Core (`bom-mars-core`):** Java 21, Spring Boot 3.4.5, PostgreSQL 16 (`bom_app` non-owner role), Flyway, Redis 7, Nimbus JOSE+JWT, BouncyCastle Argon2id/Ed25519, Micrometer/Prometheus/OTel, `springdoc-openapi-starter-webmvc-ui:2.8.6`.
-- **Earth Correspondent (`bom-earth-correspondent`):** Independent Spring Boot 3.4.5 clearing bank simulator and PostgreSQL 16 database (`earth_app` non-owner role), Swagger UI.
-- **Wire Contract (`bom-wire-contract`):** Shared canonical JSON `WireEnvelope` v1 codec and Ed25519 key-ring library.
-- **Observability (`backend/infra/`):** OpenTelemetry Collector, Tempo, Prometheus (20 alerts), Loki + Promtail, and 5 Grafana dashboards (91 panels).
+- **Web Portal (`frontend/`, `1.0.0`):** React 19, TypeScript, Vite, TanStack Query, React Router, Tailwind CSS v4, Zod, OpenAPI-generated TypeScript types, `bigint` minor-unit money math, Vitest + MSW + Playwright E2E, and optional `VITE_DEMO_MODE` in-browser simulation.
+- **Mars Core (`bom-mars-core`, `0.1.0-SNAPSHOT`):** Java 21, Spring Boot 3.4.5, PostgreSQL 16 (`bom_app` non-owner role), Flyway, Redis 7, Nimbus JOSE+JWT, BouncyCastle Argon2id/Ed25519, Micrometer/Prometheus/OTel, `springdoc-openapi-starter-webmvc-ui:2.8.6` (runtime `OAS 3.1` from OpenAPI `3.0.3` contract `2.2.0`).
+- **Earth Correspondent (`bom-earth-correspondent`, `0.1.0-SNAPSHOT`):** Independent Spring Boot 3.4.5 clearing bank simulator and PostgreSQL 16 database (`earth_app` non-owner role), Swagger UI.
+- **Wire Contract (`bom-wire-contract`, `0.1.0-SNAPSHOT`):** Shared canonical JSON `WireEnvelope` v1 codec and Ed25519 key-ring library.
+- **Observability (`backend/infra/`):** OpenTelemetry Collector, Tempo, Prometheus (20 alerts), Loki + Promtail, and 5 Grafana dashboards (69 visualization panels, 22 layout rows).
 
 ## Users & Roles
 
@@ -22,7 +25,7 @@ Backend API (Java 21 / Spring Boot 3 modular monolith with interactive Swagger U
 
 ## Product Purpose
 
-Bank of Mars is a two-planet core banking backend built around a real physical constraint: Earth and Mars sit `3m 02s–22m 18s` apart at the speed of light (`54.6–401M km`), and solar conjunction (`SEP < ~2°` every ~780 days) forces a ~14-sol uplink moratorium.
+Bank of Mars is a full-stack two-planet core banking platform built around a real physical constraint: Earth and Mars sit `3m 02s–22m 18s` apart at the speed of light (`54.6–401M km`), and solar conjunction (`SEP < ~2°` every ~780 days) forces a ~14-sol uplink moratorium.
 
 ## Positioning
 
@@ -34,8 +37,8 @@ Bank of Mars is a two-planet core banking backend built around a real physical c
 
 ## Capabilities and Constraints
 
-- **Implemented v1 API capabilities:** Auth & RBAC (`Argon2id`, RS256 JWT + rotating refresh + reuse family revocation, anti-enumeration registration for duplicate email and phone, lockout `423`), accounts & funding instruments, double-entry ledger, pre-confirm quotes, instant M2M, async M2E/E2M (`202 Accepted`), pre-dispatch cancel, ops-only reverse, shareable `/track/{shareToken}`, bilateral gross reconciliation, `conjunction_calendar`, maker-checker governance, DLQ replay/abandon, Ed25519 KeyRing rotation, analytics endpoints, structured JSON ring-buffer `/api/v1/logs`, immutable `/api/v1/audit`, and interactive Swagger UI (`/swagger-ui.html`).
-- **Deferred to Phase 2+ (`docs/adr/ADR-012-offline-outpost-phase2.md`):** Cards, PAN vaulting, PINs, offline NFC/hardware-token purses, batch payroll (`pain.001`), merchant acquiring, webhooks, ISO 20022 adapters, full KYC/OTP vendor integration, PDF exports, FX trading, loans, and `/sandbox/*` time-warp API.
+- **Implemented v1 API & portal capabilities:** Auth & RBAC (`Argon2id`, RS256 JWT + rotating refresh + reuse family revocation + opt-in `BOM_REFRESH_COOKIE_ENABLED` `HttpOnly` cookie, anti-enumeration registration for duplicate email and phone, lockout `423`), accounts & funding instruments, double-entry ledger, pre-confirm quotes, instant M2M, async M2E/E2M (`202 Accepted`), pre-dispatch cancel, ops-only reverse, shareable `/track/{shareToken}`, bilateral gross reconciliation, `conjunction_calendar`, maker-checker governance, DLQ replay/abandon, Ed25519 KeyRing rotation, analytics endpoints, structured JSON ring-buffer `/api/v1/logs`, immutable `/api/v1/audit`, interactive Swagger UI (`/swagger-ui.html`, disabled by default in `application-prod.yml`), and the full React portal covering Overview, Accounts & Ledger (CSV export), Transfers & FX, Notifications, Public `/status`, and `/track/:shareToken`.
+- **Simulated Preview & Deferred to Phase 2+ (`docs/adr/ADR-012-offline-outpost-phase2.md`):** Portal routes for Colony Bonds (`/bonds`) and Cards & Credit (`/cards`) run on local typed mock adapters (`Simulated Preview`, zero impact on live balances). Real cards, PAN vaulting, PINs, offline NFC/hardware-token purses, batch payroll (`pain.001`), merchant acquiring, webhooks, ISO 20022 adapters, full KYC/OTP vendor integration, PDF exports, FX trading, loans, and `/sandbox/*` time-warp API remain deferred to Phase 2+.
 - **Domain defaults:** Non-ISO 4217 ASCII currency code `MRS` (`Ares`, subunit `cent`, `1 MRS = 1.00 USD`; seed FX `1 GBP = 1.27 USD`), Mars24 timekeeping (`Allison & McEwen 2000`, `18:00:00 MTC` half-open cut-off), JPL conjunction calendar (`2026-01-09`, `2028-03-21 UTC`, `~2030-05-25`).
 
 ## Product Principles
