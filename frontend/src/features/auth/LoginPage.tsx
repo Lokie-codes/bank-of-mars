@@ -23,22 +23,22 @@ const DEMO_PERSONAS = [
   {
     email: 'aria.vance@gale.mars',
     badge: 'MARS · CUSTOMER',
-    summary: 'Gale Colony · 125,000 UNI (Checking & Savings) · USD funding',
+    summary: 'Gale · 125,000 UNI (Checking & Savings) · USD',
   },
   {
     email: 'elena.rossi@london.earth',
     badge: 'EARTH · CUSTOMER',
-    summary: 'London · 12,000 UNI · GBP & USD funding for Earth→Mars transfers',
+    summary: 'London · 12,000 UNI · GBP & USD funding',
   },
   {
     email: 'ops@bankofmars.local',
     badge: 'MARS · OPS',
-    summary: 'Olympus · 5,000 UNI · Queue, DLQ & reconciliation operations',
+    summary: 'Olympus · 5,000 UNI · Queue, DLQ & recon ops',
   },
   {
     email: 'admin@bankofmars.local',
     badge: 'ADMIN · AUDITOR',
-    summary: 'Key rotation & read-only audit · 50,000 UNI reserve account',
+    summary: 'Gale · 50,000 UNI · Key rotation & audit logs',
   },
 ] as const;
 
@@ -106,7 +106,15 @@ export function LoginPage() {
       </header>
 
       <main className="flex flex-1 items-center justify-center p-6">
-        <Card className="w-full max-w-md flex flex-col gap-6">
+        <div
+          className={
+            IS_DEMO_MODE
+              ? 'grid w-full max-w-4xl grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch'
+              : 'w-full max-w-md'
+          }
+        >
+        <Card className="flex w-full flex-col justify-between gap-6">
+          <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-1.5">
             <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
               Sovereign Vault Access
@@ -118,47 +126,6 @@ export function LoginPage() {
               Authenticate to manage Martian reserves, instant local transfers, and Earth–Mars settlements.
             </p>
           </div>
-
-          {IS_DEMO_MODE ? (
-            <AlertBanner tone="warning" title="Interactive Static Demo">
-              <div className="flex flex-col gap-2">
-                <p>
-                  Simulated in-browser Mars Core API (no backend required; any password works).
-                  Select a persona to autofill — state resets when you close the tab.
-                </p>
-                <div className="flex flex-col gap-1.5">
-                  {DEMO_PERSONAS.map((persona) => {
-                    const active = selectedEmail === persona.email;
-                    return (
-                      <button
-                        key={persona.email}
-                        type="button"
-                        onClick={() => {
-                          form.setValue('email', persona.email, { shouldValidate: true });
-                          if (!form.getValues('password')) {
-                            form.setValue('password', 'MarsDemoPass!2026', { shouldValidate: true });
-                          }
-                        }}
-                        className={`flex flex-col gap-0.5 rounded-sm border px-2.5 py-1.5 text-left transition-colors bom-focus ${
-                          active
-                            ? 'border-primary bg-surface-high text-on-surface'
-                            : 'border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline hover:text-on-surface'
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-mono-sm text-on-surface">{persona.email}</span>
-                          <span className="font-mono text-[10px] tracking-wider text-on-surface-variant">
-                            {persona.badge}
-                          </span>
-                        </div>
-                        <span className="text-[12px] text-on-surface-variant">{persona.summary}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </AlertBanner>
-          ) : null}
 
           {sessionNotice ? (
             <AlertBanner tone={sessionNotice === 'reuse' ? 'error' : 'warning'}>
@@ -256,6 +223,8 @@ export function LoginPage() {
             </div>
           ) : null}
 
+          </div>
+
           <p className="border-t border-outline-variant pt-4 font-body text-body-md text-on-surface-variant">
             New colonist or Earth family sender?{' '}
             <Link to="/register" className="text-primary hover:underline bom-focus rounded-sm">
@@ -263,6 +232,59 @@ export function LoginPage() {
             </Link>
           </p>
         </Card>
+
+        {IS_DEMO_MODE ? (
+          <Card className="flex w-full flex-col gap-5 bg-surface-low">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-label-sm uppercase tracking-wider text-warning">
+                  Interactive Static Demo
+                </span>
+                <span className="rounded-sm border border-outline-variant bg-surface-container px-2 py-0.5 font-mono text-[10px] tracking-wider text-on-surface-variant">
+                  IN-BROWSER API
+                </span>
+              </div>
+              <h2 className="font-headline text-title-lg text-on-surface">
+                Choose a persona
+              </h2>
+              <p className="font-body text-body-md text-on-surface-variant">
+                Click any account to autofill (any password works). Simulated state resets when you close the tab.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              {DEMO_PERSONAS.map((persona) => {
+                const active = selectedEmail === persona.email;
+                return (
+                  <button
+                    key={persona.email}
+                    type="button"
+                    onClick={() => {
+                      form.setValue('email', persona.email, { shouldValidate: true });
+                      if (!form.getValues('password')) {
+                        form.setValue('password', 'MarsDemoPass!2026', { shouldValidate: true });
+                      }
+                    }}
+                    className={`flex w-full cursor-pointer flex-col gap-1 rounded-sm border px-3.5 py-3 text-left transition-colors bom-focus ${
+                      active
+                        ? 'border-primary bg-surface-high text-on-surface'
+                        : 'border-outline-variant bg-surface-container text-on-surface-variant hover:border-outline hover:text-on-surface'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-mono text-mono-sm text-on-surface">{persona.email}</span>
+                      <span className="shrink-0 whitespace-nowrap font-mono text-[10px] tracking-wider text-on-surface-variant">
+                        {persona.badge}
+                      </span>
+                    </div>
+                    <span className="font-body text-xs text-on-surface-variant">{persona.summary}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+        ) : null}
+        </div>
       </main>
     </div>
   );
