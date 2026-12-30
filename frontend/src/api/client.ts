@@ -1,4 +1,5 @@
 import { BomApiError, getErrorCodeForStatus, isErrorResponse, parseRetryAfter } from './errors';
+import { handleDemoRequest, IS_DEMO_MODE } from './demoMode';
 import type { AuthTokenResponse } from './types';
 
 const REFRESH_STORAGE_KEY = 'bom-refresh-token';
@@ -85,6 +86,9 @@ function buildApiError(res: Response, body: unknown): BomApiError {
  * TOKEN_REUSE_DETECTED family revocation on the backend).
  */
 export async function refreshAccessToken(): Promise<string | null> {
+  if (IS_DEMO_MODE) {
+    return tokenStore.getAccessToken() ?? 'demo-access-token';
+  }
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
@@ -176,6 +180,9 @@ async function executeFetch(path: string, options: ApiRequestOptions, bearer: st
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  if (IS_DEMO_MODE) {
+    return handleDemoRequest<T>(path, options.method ?? 'GET', options.body, options.query);
+  }
   const useAuth = options.auth !== false;
   let token = useAuth ? tokenStore.getAccessToken() : null;
 

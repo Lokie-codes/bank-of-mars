@@ -1,5 +1,7 @@
 # Bank of Mars
 
+**Live Interactive Demo:** **[https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app)** *(runs in `VITE_DEMO_MODE=true` with an in-browser simulated Mars Core API — sign in with `aria.vance@gale.mars` / any password; run Docker Compose locally for the live Java/PostgreSQL backend).*
+
 **Bank of Mars** is a full-stack, two-planet core banking platform built around one real physical constraint: Earth and Mars sit **3 to 22 minutes apart at the speed of light** (`54.6–401M km`), and every ~26 months (**779.94 days**) solar conjunction forces a ~**14-sol** uplink communications moratorium.
 
 It pairs a **Java 21 / Spring Boot 3.4.5** modular banking backend (`backend/`) with a **React 19 + TypeScript + Vite** customer portal (`frontend/`) designed in the **Obsidian Vault (Dark)** and **Regolith Parchment (Light)** visual system.
@@ -21,7 +23,8 @@ It pairs a **Java 21 / Spring Boot 3.4.5** modular banking backend (`backend/`) 
 | Backend (`bom-mars-core`, `bom-earth-correspondent`, `bom-wire-contract`) | **Implemented & verified** | `mvn verify -Pit -B` → **294 passed, 0 failed, 0 skipped** (`StressBenchmarkHarnessIT` excluded to preserve saved benchmark JSON) |
 | Frontend Portal (`frontend/`) | **Implemented & verified** | `typecheck` `0` · `lint` `0` · `build` `0` · **32/32 Vitest passed** (13 files) · **Live Chrome Playwright E2E passed** (0 console/HTTP/page errors) |
 | OpenAPI Contract ([docs/api/openapi.yaml](docs/api/openapi.yaml)) | **v2.2.0** | **49 paths, 53 operations** · Spectral lint exit `0` (`0` errors) · Live Swagger UI on Mars (`50` paths) & Earth (`3` paths) |
-| Observability (`backend/infra/`) | **Configured & validated** | **5 Grafana dashboards (91 panels)**, **20 Prometheus alerts**, Loki 3.3.2 + Promtail + Tempo 2.6.1 |
+| Observability (`backend/infra/`) | **Configured & live-captured** | **5 Grafana dashboards (91 panels)**, **20 Prometheus alerts**, Loki 3.3.2 + Promtail (`5/6` Prometheus targets `UP`; see Tempo note below) |
+| Live Demo Deployment | **Deployed (Vercel)** | [https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app) (`VITE_DEMO_MODE=true` static SPA; all deep links verified HTTP `200`) |
 | Stress Benchmark (`backend/bom-load-harness/`) | **Measured** | PG16 burst: **118.14 TPS**, p95 **174.25 ms**, **0 errors** · Ed25519: **1,716.63 ops/s** |
 
 ---
@@ -144,6 +147,56 @@ mvn -f backend/pom.xml test -B
 # Static OpenAPI contract lint (Spectral)
 npx.cmd --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml
 ```
+
+---
+
+## Screenshots & Live Metrics
+
+All screenshots below were captured against the running local stack after a live mixed traffic burst (`311` HTTP requests across auth, accounts, quotes, reversible `M2M` transfers, analytics, and logs).
+
+### Web Portal (`frontend/`)
+
+| Obsidian Vault (Dark) | Regolith Parchment (Light) |
+|---|---|
+| ![Overview Dark](docs/screenshots/portal-overview-dark.png) | ![Overview Light](docs/screenshots/portal-overview-light.png) |
+
+| Earth–Mars Transfers & FX | Accounts & Immutable Ledger |
+|---|---|
+| ![Transfers FX](docs/screenshots/portal-transfers-dark.png) | ![Accounts Ledger](docs/screenshots/portal-accounts-dark.png) |
+
+| Colony Bonds (`Simulated Preview`) | Cards & Credit (`Simulated Preview`) |
+|---|---|
+| ![Colony Bonds](docs/screenshots/portal-bonds-dark.png) | ![Cards Credit](docs/screenshots/portal-cards-dark.png) |
+
+| Public Network Status (`/status`) | Mobile Overview (`390×844`) |
+|---|---|
+| ![Public Status](docs/screenshots/portal-status-dark.png) | ![Mobile Overview](docs/screenshots/portal-overview-mobile.png) |
+
+### Grafana Dashboards (`backend/infra/grafana/`)
+
+| Platform & Infrastructure Health | Load & Settlement Telemetry |
+|---|---|
+| ![Grafana System](docs/screenshots/grafana-system.png) | ![Grafana Load](docs/screenshots/grafana-load.png) |
+
+| Interplanetary Wire & Settlement Ops | Centralized Logs & Security / Audit (Loki) |
+|---|---|
+| ![Grafana Settlement](docs/screenshots/grafana-settlement.png) | ![Grafana Logs Audit](docs/screenshots/grafana-logs-audit.png) |
+
+| Executive & Business Analytics |
+|---|
+| ![Grafana Executive](docs/screenshots/grafana-executive.png) |
+
+### Prometheus & OpenAPI / Swagger UI
+
+| Prometheus Targets (`5/6 UP`) | Prometheus Alert Rules |
+|---|---|
+| ![Prometheus Targets](docs/screenshots/prometheus-targets.png) | ![Prometheus Alerts](docs/screenshots/prometheus-alerts.png) |
+
+| Mars Core Swagger UI (`v2.2.0 OAS 3.1`) |
+|---|
+| ![Swagger UI](docs/screenshots/swagger-ui.png) |
+
+> **Observed note from live capture:** `bom-tempo` (2.6.1) exited on startup with `mkdir /tmp/tempo/blocks: permission denied`, so Prometheus reported `5/6` targets `UP` (`earth-correspondent`, `mars-core`, `loki`, `promtail`, `otel-collector`) and `ServiceTargetDown` firing for `tempo`. All other telemetry pipelines (Prometheus metrics, Loki/Promtail structured logs, and Grafana dashboards) served live data cleanly.
 
 ---
 

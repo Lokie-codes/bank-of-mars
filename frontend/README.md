@@ -1,5 +1,7 @@
 # Bank of Mars — Web Portal (`frontend/`)
 
+**Live Demo:** [https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app) (`VITE_DEMO_MODE=true` — in-browser simulated Mars Core API; sign in with `aria.vance@gale.mars` / any password).
+
 React 19 + TypeScript + Vite banking portal implementing the **Obsidian Vault (Dark)** and **Regolith Parchment (Light)** design system against `bom-mars-core` OpenAPI `2.2.0`.
 
 ## Quickstart
@@ -24,6 +26,7 @@ React 19 + TypeScript + Vite banking portal implementing the **Obsidian Vault (D
 | `VITE_API_TARGET` | `http://127.0.0.1:8080` | Vite dev/preview proxy target for `/api/**` |
 | `VITE_API_BASE_URL` | *(empty — same-origin)* | Optional explicit API origin for cross-origin production builds |
 | `VITE_ENABLE_PHASE2_MOCKS` | `false` | When `true`, displays the simulated Helium-3 Vault card on Overview |
+| `VITE_DEMO_MODE` | `false` | When `true`, intercepts API calls with `src/api/demoMode.ts` for standalone static demos |
 
 ## Scripts
 

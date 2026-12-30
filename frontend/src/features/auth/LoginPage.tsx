@@ -11,6 +11,7 @@ import { AlertBanner } from '@/components/ui/AlertBanner';
 import { MarsCrest } from '@/components/layout/MarsCrest';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { BomApiError } from '@/api/errors';
+import { IS_DEMO_MODE } from '@/api/demoMode';
 import { useAuth } from './AuthContext';
 
 const loginSchema = z.object({
@@ -32,7 +33,10 @@ export function LoginPage() {
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: {
+      email: IS_DEMO_MODE ? 'aria.vance@gale.mars' : '',
+      password: IS_DEMO_MODE ? 'MarsDemoPass!2026' : '',
+    },
   });
 
   useEffect(() => {
@@ -90,6 +94,13 @@ export function LoginPage() {
               Authenticate to manage Martian reserves, instant local transfers, and Earth–Mars settlements.
             </p>
           </div>
+
+          {IS_DEMO_MODE ? (
+            <AlertBanner tone="warning" title="Interactive Static Demo">
+              Running with an in-browser simulated Mars Core API. Sign in with{' '}
+              <span className="font-mono">aria.vance@gale.mars</span> (any password) to explore every screen.
+            </AlertBanner>
+          ) : null}
 
           {sessionNotice ? (
             <AlertBanner tone={sessionNotice === 'reuse' ? 'error' : 'warning'}>

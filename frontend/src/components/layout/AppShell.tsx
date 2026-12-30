@@ -16,6 +16,7 @@ import { AlertBanner } from '@/components/ui/AlertBanner';
 import { MarsCrest } from './MarsCrest';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '@/features/auth/AuthContext';
+import { IS_DEMO_MODE } from '@/api/demoMode';
 import { useDualPlanetTime, useEarthLinkStatus } from '@/features/telemetry/hooks';
 import { NotificationsPopover } from '@/features/notifications/NotificationsPopover';
 import { formatDurationCompact, formatUtcDateTime } from '@/lib/marsTime';
@@ -241,6 +242,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
             <span className="font-title text-title-md text-on-surface truncate">{title}</span>
+            {IS_DEMO_MODE ? (
+              <span className="hidden rounded-sm border border-warning bg-surface-container px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-warning-text sm:inline whitespace-nowrap">
+                DEMO · SIMULATED CORE
+              </span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-3 sm:gap-5">
