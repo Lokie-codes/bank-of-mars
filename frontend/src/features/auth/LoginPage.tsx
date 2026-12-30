@@ -11,7 +11,7 @@ import { AlertBanner } from '@/components/ui/AlertBanner';
 import { MarsCrest } from '@/components/layout/MarsCrest';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { BomApiError } from '@/api/errors';
-import { IS_DEMO_MODE } from '@/api/demoMode';
+import { IS_DEMO_MODE } from '@/api/demoFlag';
 import { useAuth } from './AuthContext';
 
 const loginSchema = z.object({

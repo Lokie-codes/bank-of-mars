@@ -7,10 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint src",
+    "lint": "eslint src e2e vite.config.ts playwright.config.ts",
     "gen:api": "openapi-typescript ../docs/api/openapi.yaml -o src/api/schema.d.ts",
     "e2e": "playwright test"
   },
