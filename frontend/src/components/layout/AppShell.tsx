@@ -210,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     .join(' · ');
 
   return (
-    <div className="flex min-h-screen bg-surface text-on-surface">
+    <div className="flex min-h-dvh bg-surface text-on-surface">
       {/* Desktop Sticky Rail */}
       <aside className="hidden w-64 shrink-0 border-r border-outline-variant bg-surface-lowest lg:sticky lg:top-0 lg:block lg:h-screen">
         <RailContent />
@@ -225,31 +225,31 @@ export function AppShell({ children }: { children: ReactNode }) {
         side="left"
         widthClass="max-w-xs"
       >
-        <div className="-m-6 h-[calc(100%+3rem)]">
+        <div className="-m-6 min-h-[calc(100%+3rem)] pb-[env(safe-area-inset-bottom)]">
           <RailContent onNavigate={() => setMobileNavOpen(false)} />
         </div>
       </Drawer>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface-low px-4 py-2 sm:px-8">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-outline-variant bg-surface-low px-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:gap-3 sm:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-sm border border-outline-variant bg-surface-container p-1.5 text-on-surface hover:bg-surface-container-high lg:hidden cursor-pointer bom-focus"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm border border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high lg:hidden cursor-pointer bom-focus"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="font-title text-title-md text-on-surface truncate">{title}</span>
+            <span className="truncate font-title text-title-md text-on-surface">{title}</span>
             {IS_DEMO_MODE ? (
-              <span className="hidden rounded-sm border border-warning bg-surface-container px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-warning-text sm:inline whitespace-nowrap">
+              <span className="hidden whitespace-nowrap rounded-sm border border-warning bg-surface-container px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-warning-text md:inline">
                 DEMO · SIMULATED CORE
               </span>
             ) : null}
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <span
               className="hidden font-mono text-mono-sm tabular-nums text-on-surface-variant whitespace-nowrap xl:inline"
               title={
@@ -261,15 +261,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               {time.live ? `${time.live.solDisplay} · ${time.live.mtc.slice(0, 5)} MTC` : 'MSD SYNC…'}
             </span>
 
-            <div className="flex items-center gap-2 whitespace-nowrap" aria-live="polite">
+            <div className="flex items-center gap-1.5 whitespace-nowrap sm:gap-2" aria-live="polite">
               <span className={cn('h-2 w-2 rounded-full shrink-0', dotClass)} aria-hidden="true" />
               <span
                 className={cn(
-                  'font-mono text-mono-sm tabular-nums',
+                  'hidden font-mono text-mono-sm tabular-nums sm:inline',
                   linkState === 'MORATORIUM' ? 'text-error' : 'text-on-surface',
                 )}
               >
                 {relayLabel}
+              </span>
+              <span
+                className={cn(
+                  'font-mono text-[11px] tabular-nums sm:hidden',
+                  linkState === 'MORATORIUM' ? 'text-error' : 'text-on-surface',
+                )}
+              >
+                {link.data
+                  ? linkState === 'MORATORIUM'
+                    ? 'HALT'
+                    : formatDurationCompact(link.data.oneWayLightTimeSeconds)
+                  : '…'}
               </span>
             </div>
 
@@ -290,9 +302,45 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
 
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 p-4 sm:p-8">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:gap-8 sm:p-8 lg:pb-8">
           {children}
         </main>
+
+        {/* Mobile Bottom Thumb Navigation */}
+        <nav
+          aria-label="Mobile navigation"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-outline-variant bg-surface-lowest pb-[env(safe-area-inset-bottom)] lg:hidden"
+        >
+          {PRIMARY_NAV.map((item) => {
+            const Icon = item.icon;
+            const shortLabel =
+              item.to === '/transfers'
+                ? 'FX'
+                : item.to === '/bonds'
+                  ? 'Bonds'
+                  : item.to === '/cards'
+                    ? 'Cards'
+                    : 'Overview';
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 font-label text-[11px] transition-colors duration-state-change bom-focus',
+                    isActive
+                      ? 'text-primary'
+                      : 'text-on-surface-variant hover:text-on-surface',
+                  )
+                }
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <span className="truncate">{shortLabel}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

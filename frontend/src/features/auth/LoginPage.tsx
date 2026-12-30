@@ -88,8 +88,8 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
-      <header className="flex h-14 items-center justify-between border-b border-outline-variant bg-surface-low px-6">
+    <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
+      <header className="flex min-h-14 items-center justify-between gap-3 border-b border-outline-variant bg-surface-low px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-6">
         <div className="flex items-center gap-3">
           <MarsCrest className="h-7 w-7" />
           <span className="font-headline text-title-md text-on-surface">Bank of Mars</span>
@@ -271,8 +271,8 @@ export function LoginPage() {
                         : 'border-outline-variant bg-surface-container text-on-surface-variant hover:border-outline hover:text-on-surface'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-mono-sm text-on-surface">{persona.email}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                      <span className="truncate font-mono text-mono-sm text-on-surface">{persona.email}</span>
                       <span className="shrink-0 whitespace-nowrap font-mono text-[10px] tracking-wider text-on-surface-variant">
                         {persona.badge}
                       </span>

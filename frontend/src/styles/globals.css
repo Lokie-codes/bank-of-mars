@@ -139,14 +139,40 @@
   body,
   #root {
     min-height: 100vh;
+    min-height: 100dvh;
   }
 
   body {
+    overflow-x: clip;
     background-color: var(--bom-surface);
     color: var(--bom-on-surface);
     font-family: var(--font-body);
     font-size: 0.875rem;
     line-height: 1.3125rem;
+  }
+
+  /* Coarse-pointer ergonomics: >=44px touch targets & prevent iOS focus zoom */
+  @media (pointer: coarse) {
+    button,
+    nav a,
+    select,
+    input[type="email"],
+    input[type="password"],
+    input[type="text"],
+    input[type="number"] {
+      min-height: 44px;
+    }
+
+    input,
+    select,
+    textarea {
+      font-size: 1rem;
+    }
+
+    .bom-checkbox {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
   }
 
   button,
