@@ -1,6 +1,6 @@
 # Bank of Mars — Web Portal (`frontend/`)
 
-**Live Demo:** [https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app) (`VITE_DEMO_MODE=true` — in-browser simulated Mars Core API; sign in with `aria.vance@gale.mars` / any password).
+**Live Demo:** [https://bank-of-mars.vercel.app](https://bank-of-mars.vercel.app) (`VITE_DEMO_MODE=true` — in-browser simulated Mars Core API; sign in with `aria.vance@gale.mars` / any password).
 
 **Design (Google Stitch):** [https://stitch.google.com/projects/5500838534077821192](https://stitch.google.com/projects/5500838534077821192)
 

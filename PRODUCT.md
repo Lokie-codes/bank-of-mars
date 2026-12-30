@@ -2,7 +2,7 @@
 
 ## Platform
 
-Full-stack two-planet core banking platform pairing a **React 19 + TypeScript + Vite web portal** (`frontend/`), a **live Vercel interactive demo** ([https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app), `VITE_DEMO_MODE=true`), and a **Java 21 / Spring Boot 3.4.5** modular backend with interactive Swagger UI / OpenAPI 3 documentation.
+Full-stack two-planet core banking platform pairing a **React 19 + TypeScript + Vite web portal** (`frontend/`), a **live Vercel interactive demo** ([https://bank-of-mars.vercel.app](https://bank-of-mars.vercel.app), `VITE_DEMO_MODE=true`), and a **Java 21 / Spring Boot 3.4.5** modular backend with interactive Swagger UI / OpenAPI 3 documentation.
 
 - **Design System (Google Stitch):** [https://stitch.google.com/projects/5500838534077821192](https://stitch.google.com/projects/5500838534077821192) (*Obsidian Vault* Dark / *Regolith Parchment* Light)
 
