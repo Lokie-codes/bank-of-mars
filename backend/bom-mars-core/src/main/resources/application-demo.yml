@@ -1,3 +1,7 @@
+# WARNING: LOCAL / DEMO ONLY — NEVER USE IN PRODUCTION.
+# This profile seeds demo accounts with known passwords, disables fail-closed rate limiting,
+# exposes detailed health info, and allows unauthenticated /actuator/prometheus scraping.
+# Use SPRING_PROFILES_ACTIVE=prod (application-prod.yml) for production deployments.
 management:
   tracing:
     sampling:
@@ -9,6 +13,8 @@ management:
 bom:
   demo:
     seed-enabled: true
+  security:
+    expose-prometheus-publicly: true
   auth:
     fail-closed-rate-limit: false
     auth-rate-limit-per-minute: 600

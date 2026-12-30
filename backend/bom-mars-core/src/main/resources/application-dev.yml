@@ -9,6 +9,8 @@ management:
 bom:
   demo:
     seed-enabled: true
+  security:
+    expose-prometheus-publicly: true
   auth:
     fail-closed-rate-limit: true
     auth-rate-limit-per-minute: 300

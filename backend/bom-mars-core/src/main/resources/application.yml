@@ -77,11 +77,14 @@ bom:
     jwt-issuer: ${BOM_JWT_ISSUER:https://bankofmars.local}
     access-token-ttl-seconds: 900
     refresh-token-ttl-days: 30
+    refresh-cookie-enabled: ${BOM_REFRESH_COOKIE_ENABLED:false}
     max-failed-logins: 5
     lockout-minutes: 15
     fail-closed-rate-limit: true
     auth-rate-limit-per-minute: 60
     money-rate-limit-per-minute: 120
+  security:
+    expose-prometheus-publicly: ${BOM_EXPOSE_PROMETHEUS_PUBLICLY:false}
   idempotency:
     ttl-days: 30
     in-progress-lease-seconds: 30

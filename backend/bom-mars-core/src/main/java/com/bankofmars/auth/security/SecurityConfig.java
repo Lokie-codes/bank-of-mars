@@ -56,7 +56,11 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JwtAuthFilter jwtAuthFilter, ObjectMapper objectMapper) throws Exception {
+            HttpSecurity http,
+            JwtAuthFilter jwtAuthFilter,
+            ObjectMapper objectMapper,
+            @Value("${bom.security.expose-prometheus-publicly:false}") boolean exposePrometheusPublicly)
+            throws Exception {
         return http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
@@ -70,32 +74,37 @@ public class SecurityConfig {
                                 .includeSubDomains(true)
                                 .maxAgeInSeconds(31_536_000)))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/actuator/health/**",
-                                "/actuator/info",
-                                "/actuator/prometheus",
-                                "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/v3/api-docs",
-                                "/v3/api-docs/**",
-                                "/api/v1/status",
-                                "/api/v1/time/now",
-                                "/api/v1/earth-link/status",
-                                "/api/v1/earth-link/conjunction",
-                                "/api/v1/track/**",
-                                "/api/v1/auth/register",
-                                "/api/v1/auth/login",
-                                "/api/v1/auth/refresh",
-                                "/internal/wire/**"
-                        ).permitAll()
-                        .requestMatchers(
-                                "/api/v1/admin/**",
-                                "/api/v1/analytics/**",
-                                "/api/v1/logs",
-                                "/api/v1/audit"
-                        ).hasAnyRole("OPS", "ADMIN", "AUDITOR")
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(
+                            "/actuator/health/**",
+                            "/actuator/info",
+                            "/swagger-ui.html",
+                            "/swagger-ui/**",
+                            "/v3/api-docs",
+                            "/v3/api-docs/**",
+                            "/api/v1/status",
+                            "/api/v1/time/now",
+                            "/api/v1/earth-link/status",
+                            "/api/v1/earth-link/conjunction",
+                            "/api/v1/track/**",
+                            "/api/v1/auth/register",
+                            "/api/v1/auth/login",
+                            "/api/v1/auth/refresh",
+                            "/internal/wire/**"
+                    ).permitAll();
+                    if (exposePrometheusPublicly) {
+                        auth.requestMatchers("/actuator/prometheus").permitAll();
+                    } else {
+                        auth.requestMatchers("/actuator/prometheus").hasAnyRole("OPS", "ADMIN", "AUDITOR");
+                    }
+                    auth.requestMatchers(
+                            "/api/v1/admin/**",
+                            "/api/v1/analytics/**",
+                            "/api/v1/logs",
+                            "/api/v1/audit"
+                    ).hasAnyRole("OPS", "ADMIN", "AUDITOR")
+                            .anyRequest().authenticated();
+                })
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> writeError(res, objectMapper, ErrorCode.UNAUTHORIZED, "Authentication required"))
                         .accessDeniedHandler((req, res, e) -> writeError(res, objectMapper, ErrorCode.FORBIDDEN, "Access denied")))
