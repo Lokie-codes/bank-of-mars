@@ -1,304 +1,232 @@
+<div align="center">
+
 # Bank of Mars
 
-[![Live Demo](https://img.shields.io/badge/demo-live%20on%20Vercel-E07148?style=flat-square)](https://bank-of-mars-demo.vercel.app)
-[![Design](https://img.shields.io/badge/design-Google%20Stitch-56423C?style=flat-square)](https://stitch.google.com/projects/5500838534077821192)
+**Two-planet core banking built for 3–22 min light-speed latency and 14-sol solar conjunction blackouts.**
+
 [![Backend CI](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/frontend-ci.yml)
-[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0.3%20(v2.2.0)-6FB39A?style=flat-square)](docs/api/openapi.yaml)
-[![Java 21](https://img.shields.io/badge/Java-21%20%7C%20Spring%20Boot%203.4.5-3E665A?style=flat-square)](backend/)
-[![React 19](https://img.shields.io/badge/React-19%20%7C%20TypeScript%20%7C%20Vite-9D3E1A?style=flat-square)](frontend/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-56423C?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-56423C?style=flat-square)](LICENSE)
 
-**Live Interactive Demo:** **[https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app)** *(runs in `VITE_DEMO_MODE=true` with an in-browser simulated Mars Core API — sign in with `aria.vance@gale.mars` / any password; run Docker Compose locally for the live Java/PostgreSQL backend).*
+[**Live Demo**](https://bank-of-mars-demo.vercel.app) · [**Design (Stitch)**](https://stitch.google.com/projects/5500838534077821192) · [**OpenAPI Spec**](docs/api/openapi.yaml) · [**ADRs**](docs/adr/README.md) · [**Docs**](#documentation)
 
-**Design (Google Stitch):** **[https://stitch.google.com/projects/5500838534077821192](https://stitch.google.com/projects/5500838534077821192)**
+<br />
 
-**Bank of Mars** is a full-stack, two-planet core banking platform built around one real physical constraint: Earth and Mars sit **3 to 22 minutes apart at the speed of light** (`54.6–401M km`), and every ~26 months (**779.94 days**) solar conjunction forces a ~**14-sol** uplink communications moratorium.
+<img src="docs/screenshots/portal-overview-dark.png" alt="Bank of Mars Portal — Obsidian Vault Dark Mode" width="100%" />
 
-It pairs a **Java 21 / Spring Boot 3.4.5** modular banking backend (`backend/`) with a **React 19 + TypeScript + Vite** customer portal (`frontend/`) designed in the **Obsidian Vault (Dark)** and **Regolith Parchment (Light)** visual system.
+<sub><em>Standalone demo runs in <code>VITE_DEMO_MODE=true</code> — sign in with <code>aria.vance@gale.mars</code> and any password. Run Docker Compose locally for the live Java/PostgreSQL backend.</em></sub>
 
-## Core Invariants
+</div>
 
-- **Zero lost money:** Immutable double-entry ledger with explicit balance-sheet accounts (`RESERVE`, `ISSUANCE`, `EARTH_NOSTRO_USD`, separate gross `EARTH_CLEARING_OUT`/`IN`, `SUSPENSE`, `FEE_INCOME`) enforced by PostgreSQL 16 triggers and non-owner `bom_app` privileges.
-- **Exact integer money math:** API payloads use `int64` minor units (`*Minor`) and fixed-scale decimal FX strings; the frontend computes exclusively with `bigint` (zero floating-point math).
-- **No distributed-transaction fiction:** Two independent PostgreSQL 16 ACID databases (`bom-mars-core` + `bom-earth-correspondent`) joined by Ed25519-signed, sequenced, store-and-forward async settlement (`202 Accepted`) and bilateral gross reconciliation.
-- **Mars never stops:** Local Mars-to-Mars transfers settle atomically throughout a 14-sol conjunction blackout while cross-planet transfers queue safely with honest ETAs, priority draining, and `>= 21`-day dual-key Ed25519 rotation overlap.
-- **Safe auth & retries:** RS256 JWT + rotating refresh tokens with single-flight frontend refresh (preventing `TOKEN_REUSE_DETECTED` family revocation) and intent-scoped `Idempotency-Key` UUIDs across retries.
+<br />
 
----
+Earth and Mars sit 54.6–401M km apart (3–22 minutes one-way light time), and every ~26 months solar conjunction cuts direct uplink for ~14 sols. Bank of Mars models that physical reality directly inside a **Java 21 / Spring Boot 3.4.5** modular backend and a **React 19 + TypeScript + Vite** portal — without pretending distributed transactions work across planets.
 
-## Status & Verified Results
+## Core Design
 
-| Area | State | Verified Output |
-|---|---|---|
-| Backend (`bom-mars-core`, `bom-earth-correspondent`, `bom-wire-contract`) | **Implemented & verified** | `mvn test -B` → **281 passed, 0 failed, 0 skipped** (unit, `jqwik`, ArchUnit) · prior `mvn verify -Pit -B` baseline: **294 passed** (`StressBenchmarkHarnessIT` excluded from default/CI verification runs to avoid noisy shared-runner benchmarks) |
-| Frontend Portal (`frontend/`) | **Implemented & verified** | `typecheck` `0` · `lint` `0` · `build` `0` (non-demo & demo) · **44/44 Vitest passed** (14 files) · **Live Chrome Playwright E2E passed** (0 console/HTTP/page errors) |
-| OpenAPI Contract ([docs/api/openapi.yaml](docs/api/openapi.yaml)) | **v2.2.0** | **49 paths, 53 operations** · spec is **OpenAPI `3.0.3`** · Spectral lint exit `0` (`0` errors) · runtime Swagger UI renders **OAS `3.1`** via `springdoc 2.8.6` (Mars: `50` paths, Earth: `3` paths) |
-| Observability (`backend/infra/`) | **Configured & live-captured** | **5 Grafana dashboards (69 visualization panels, 22 layout rows)**, **20 Prometheus alerts**, Loki 3.3.2 + Promtail + Tempo 2.6.1 (**`6/6` Prometheus targets `UP`**) |
-| Live Demo Deployment | **Deployed (Vercel)** | [https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app) (`VITE_DEMO_MODE=true` static SPA; all deep links verified HTTP `200`) |
-| Stress Benchmark (`backend/bom-load-harness/`) | **Measured** | PG16 burst: **118.14 TPS**, p95 **174.25 ms**, **0 errors** · Ed25519: **1,716.63 ops/s** *(from local run; `results/java-bench-measured.json` is not committed)* |
+- **Immutable double-entry ledger** — explicit balance-sheet accounts (`RESERVE`, `ISSUANCE`, `EARTH_NOSTRO_USD`, separate gross `EARTH_CLEARING_OUT`/`IN`, `SUSPENSE`, `FEE_INCOME`) guarded by PostgreSQL 16 triggers and non-owner app roles.
+- **Exact integer money math** — `int64` minor units and fixed-scale decimal FX strings over the wire; `bigint` with banker's rounding across the frontend. Zero floating-point arithmetic.
+- **Store-and-forward settlement** — two independent PostgreSQL 16 ACID databases joined by sequenced, Ed25519-signed `WireEnvelope` messages (`202 Accepted`), bilateral gross reconciliation, and `>= 21`-day dual-key rotation overlap.
+- **Mars stays online in silence** — local Mars-to-Mars transfers settle atomically through 14-sol conjunction blackouts while cross-planet transfers queue with honest ETAs, priority draining, idempotent retries (`Idempotency-Key`), and single-flight RS256 refresh rotation.
 
----
-
-## Architecture at a Glance
+## Architecture
 
 ```mermaid
 flowchart LR
-    WEB["React 19 Portal<br/>(frontend/ · :5173)"] -->|"/api/v1/** proxy<br/>(JWT + Idempotency-Key)"| MARS["bom-mars-core<br/>Spring Boot 3 · Java 21"]
-    CLIENT["Swagger UI / API Clients<br/>(:18080/swagger-ui.html)"] -->|"/api/v1/**"| MARS
+    WEB["React 19 Portal<br/>frontend/ · :5173"] -->|"/api/v1/**<br/>JWT + Idempotency-Key"| MARS["bom-mars-core<br/>Spring Boot 3 · Java 21"]
+    API["API Clients / Swagger UI<br/>:18080/swagger-ui.html"] -->|"/api/v1/**"| MARS
     MARS --> MPG[("Mars PostgreSQL 16<br/>Ledger + Outbox + Audit")]
     MARS --> REDIS[("Redis 7<br/>Rate Limits")]
-    MARS -->|"Ed25519-signed WireEnvelope<br/>seq + OWLT 3-22 min"| EARTH["bom-earth-correspondent<br/>Spring Boot 3 · Fault Injector"]
+    MARS -->|"Ed25519 WireEnvelope<br/>seq + OWLT 3–22 min"| EARTH["bom-earth-correspondent<br/>Spring Boot 3 · Fault Injector"]
     EARTH --> EPG[("Earth PostgreSQL 16<br/>Vostro + Gross Clearing")]
     EARTH -.->|"/internal/wire/ack<br/>/internal/recon/snapshot"| MARS
-    MARS -->|"OTLP / Metrics / JSON Logs"| OBS["OTel + Prometheus + Tempo + Loki/Promtail"]
-    EARTH -->|"OTLP / Metrics / JSON Logs"| OBS
-    OBS --> GRAF["Grafana<br/>5 Dashboards · 69 Viz Panels (+22 Rows)"]
+    MARS -->|"OTLP / Metrics / Logs"| OBS["OTel · Prometheus · Tempo · Loki"]
+    EARTH -->|"OTLP / Metrics / Logs"| OBS
+    OBS --> GRAF["Grafana"]
 ```
 
----
+## Product Tour
 
-## Repository Layout
-
-| Directory | Contents |
+| Earth–Mars Transfers & FX | Accounts & Immutable Ledger |
 |---|---|
-| [frontend/](frontend/README.md) | React 19 + TypeScript + Vite portal, OpenAPI-generated types, Obsidian Vault/Regolith Parchment tokens, Vitest + MSW + Playwright E2E |
-| [backend/bom-mars-core/](backend/bom-mars-core/) | Core banking modular monolith (auth, ledger, transfers, quotes, settlement worker, recon, analytics, audit, Swagger UI) |
-| [backend/bom-earth-correspondent/](backend/bom-earth-correspondent/) | Independent Earth clearing bank simulator, wire receiver, recon snapshot, and fault injector |
-| [backend/bom-wire-contract/](backend/bom-wire-contract/) | Shared canonical JSON `WireEnvelope` v1 codec and Ed25519 key-ring library |
-| [backend/bom-load-harness/](backend/bom-load-harness/) | `k6` scripts, PowerShell/Bash runners, and local Java PG16 stress benchmark harness (generates uncommitted `results/java-bench-measured.json`) |
-| [backend/infra/](backend/infra/) | Docker Compose (`base`, `load`, `chaos`), Prometheus alerts, Loki/Promtail, Tempo, OTel Collector, 5 Grafana dashboards |
-| [docs/](docs/) | Implementation guide, OpenAPI `2.2.0` spec, 12 ADRs, DB reference DDL, test strategy, product & ops docs |
+| ![Transfers and FX](docs/screenshots/portal-transfers-dark.png) | ![Accounts and Ledger](docs/screenshots/portal-accounts-dark.png) |
 
----
+| Regolith Parchment (Light) | Public Network Status (`/status`) |
+|---|---|
+| ![Overview Light](docs/screenshots/portal-overview-light.png) | ![Public Status](docs/screenshots/portal-status-dark.png) |
+
+*Live-backed: Auth, Overview, Accounts & Funding, Transfers & FX, Journey Drawer, Notifications, `/status`, and `/track/:shareToken`. Simulated Phase 2 previews (no live balance impact): Colony Bonds (`/bonds`) and Cards & Credit (`/cards`, deferred per [ADR-012](docs/adr/ADR-012-offline-outpost-phase2.md)).*
 
 ## Quickstart
 
-### 1. Start Core Backend (`demo` profile)
+Start the backend (`demo` profile — loopback-only, seeded accounts) and frontend portal:
 
-> Local dev/demo only — `docker-compose.yml` binds all host ports to loopback (`127.0.0.1`) and seeds demo accounts. `MARS_APP_HOST_PORT` defaults to `18080`.
+```bash
+# 1. Core backend + PostgreSQL 16 + Redis (defaults to port 18080)
+SPRING_PROFILES_ACTIVE=demo MARS_APP_HOST_PORT=18080 \
+  docker compose -f backend/infra/docker-compose.yml up -d --build mars-pg earth-pg redis earth-app mars-app
 
-**PowerShell (Windows):**
+# 2. React portal (proxies /api to http://127.0.0.1:18080)
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173/`. To skip Docker and run the portal standalone, set `VITE_DEMO_MODE=true` in `frontend/.env.local`. To bring up Grafana, Prometheus, Loki, Tempo, and the OTel Collector too, omit the service list in step 1.
+
+<details>
+<summary><strong>Windows (PowerShell) commands</strong></summary>
+
 ```powershell
+# Core backend
 $env:SPRING_PROFILES_ACTIVE = "demo"
 $env:MARS_APP_HOST_PORT = "18080"
 docker compose -f backend/infra/docker-compose.yml up -d --build mars-pg earth-pg redis earth-app mars-app
-```
 
-**Bash (macOS/Linux):**
-```bash
-SPRING_PROFILES_ACTIVE=demo MARS_APP_HOST_PORT=18080 \
-  docker compose -f backend/infra/docker-compose.yml up -d --build mars-pg earth-pg redis earth-app mars-app
-```
-
-### 2. Start Frontend Portal
-
-`.env.example` defaults to `VITE_API_TARGET=http://127.0.0.1:18080` (matching Docker Compose and Playwright). For a standalone browser-only demo without Docker, set `VITE_DEMO_MODE=true` in `.env.local`.
-
-**PowerShell (Windows):**
-```powershell
+# Frontend portal
 cd frontend
 Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
 
-**Bash (macOS/Linux):**
-```bash
-cd frontend
-cp .env.example .env.local
-npm install
-npm run dev
-```
-Open **`http://127.0.0.1:5173/`**. Requests to `/api/**` proxy directly to `bom-mars-core`.
+</details>
 
-### 3. Full Stack + Observability (Optional)
+<details>
+<summary><strong>Local ports &amp; seeded demo logins</strong></summary>
+
+All host ports bind to `127.0.0.1` only.
+
+| Service | Port | Purpose |
+|---|---:|---|
+| Frontend Portal | `5173` | React dev server (preview: `4173`) |
+| `mars-app` | `18080` | REST API, `/swagger-ui.html`, `/actuator/**` |
+| `earth-app` | `8081` | Wire receiver, recon snapshot, fault injector |
+| `mars-pg` / `earth-pg` | `15432` / `15433` | PostgreSQL 16 ledgers & outbox |
+| `redis` | `6379` | Rate limiting |
+| `grafana` / `prometheus` | `3000` / `9090` | Dashboards (`admin`/`admin`) & alerts |
+| `loki` / `promtail` | `3100` / `9080` | Structured JSON logs (7d retention) |
+| `tempo` / `otel-collector` | `3200` / `4317`, `4318` | Traces & OTLP fan-out |
+
+Seeded logins (`demo` / `dev` profiles only):
+
+| Email | Password | Roles |
+|---|---|---|
+| `aria.vance@gale.mars` | `MarsDemoPass!2026` | `CUSTOMER` (Gale) |
+| `kael.thorne@hellas.mars` | `MarsDemoPass!2026` | `CUSTOMER` (Hellas) |
+| `ops@bankofmars.local` | `MarsOpsPass!2026` | `OPS` |
+| `admin@bankofmars.local` | `MarsAdminPass!2026` | `ADMIN`, `OPS`, `AUDITOR` |
+
+</details>
+
+## Repository Layout
+
+| Path | Role |
+|---|---|
+| [frontend/](frontend/README.md) | React 19 + TypeScript + Vite portal, generated OpenAPI types, Vitest + MSW + Playwright |
+| [backend/bom-mars-core/](backend/bom-mars-core/README.md) | Modular monolith (auth, ledger, transfers, quotes, settlement, recon, analytics, audit) |
+| [backend/bom-earth-correspondent/](backend/bom-earth-correspondent/README.md) | Independent Earth clearing bank simulator and fault injector |
+| [backend/bom-wire-contract/](backend/bom-wire-contract/README.md) | Shared canonical JSON `WireEnvelope` codec and Ed25519 key-ring library |
+| [backend/bom-load-harness/](backend/bom-load-harness/README.md) | `k6` scripts, Bash/PowerShell runners, and local PG16 stress benchmark |
+| [backend/infra/](backend/infra/) | Docker Compose (`base`, `load`, `chaos`), Prometheus, Loki/Promtail, Tempo, OTel, Grafana |
+| [docs/](docs/) | Implementation guide, OpenAPI spec, 12 ADRs, reference DDL, test strategy, ops docs |
+
+## Deep Dives
+
+<details>
+<summary><strong>Observability, API &amp; preview screenshots</strong></summary>
+
+Captured against the running local stack after a 311-request mixed traffic burst.
+
+| Mobile (`390×844`) | Colony Bonds (Simulated) | Cards &amp; Credit (Simulated) |
+|---|---|---|
+| ![Mobile Overview](docs/screenshots/portal-overview-mobile.png) | ![Colony Bonds](docs/screenshots/portal-bonds-dark.png) | ![Cards Credit](docs/screenshots/portal-cards-dark.png) |
+
+| Platform Health (Grafana) | Interplanetary Settlement (Grafana) |
+|---|---|
+| ![Grafana System](docs/screenshots/grafana-system.png) | ![Grafana Settlement](docs/screenshots/grafana-settlement.png) |
+
+| Load &amp; Settlement Telemetry (Grafana) | Centralized Logs &amp; Audit (Loki) |
+|---|---|
+| ![Grafana Load](docs/screenshots/grafana-load.png) | ![Grafana Logs Audit](docs/screenshots/grafana-logs-audit.png) |
+
+| Executive Analytics (Grafana) | Prometheus Targets (`6/6 UP`) |
+|---|---|
+| ![Grafana Executive](docs/screenshots/grafana-executive.png) | ![Prometheus Targets](docs/screenshots/prometheus-targets.png) |
+
+| Prometheus Alert Rules | Swagger UI (`springdoc 2.8.6`) |
+|---|---|
+| ![Prometheus Alerts](docs/screenshots/prometheus-alerts.png) | ![Swagger UI](docs/screenshots/swagger-ui.png) |
+
+</details>
+
+<details>
+<summary><strong>Grafana dashboards &amp; Prometheus alerts (69 visualization panels, 20 alerts)</strong></summary>
+
+Provisioned under `backend/infra/grafana/dashboards/` (69 visualization panels + 22 layout rows = 91 total JSON entries), linked via Prometheus exemplars, Tempo `tracesToLogsV2`, and Loki `derivedFields`.
+
+| Dashboard | UID | Panels | Rows | Focus |
+|---|---|---:|---:|---|
+| [executive](backend/infra/grafana/dashboards/bank-of-mars-executive.json) | `bom-executive-v1` | 15 | 4 | Volume, fee revenue, active accounts, sanctions funnel, SLA |
+| [settlement](backend/infra/grafana/dashboards/bank-of-mars-settlement.json) | `bom-settlement-v1` | 15 | 5 | Link state, queue/DLQ depth, OWLT, drain rate, recon breaks |
+| [system](backend/infra/grafana/dashboards/bank-of-mars-system.json) | `bom-system-v1` | 16 | 4 | Scrape health, HTTP latency, 4xx/5xx, JVM, HikariCP, Redis |
+| [logs-audit](backend/infra/grafana/dashboards/bank-of-mars-logs-audit.json) | `bom-logs-audit-v1` | 12 | 5 | Loki ERROR/WARN, auth spikes, rate limits, maker-checker |
+| [load](backend/infra/grafana/dashboards/bank-of-mars-load.json) | `bom-load-v1` | 11 | 4 | Load KPIs, M2M latency vs SLOs, pool saturation, drain |
+
+20 alert rules live in [alerts.yml](backend/infra/prometheus/alerts.yml) across financial integrity, settlement ops, API/infra, and security/logs.
+
+</details>
+
+<details>
+<summary><strong>Testing, verification &amp; benchmarks</strong></summary>
+
 ```bash
-docker compose -f backend/infra/docker-compose.yml up -d --build
-```
-Validate Compose overrides:
-```bash
+# Frontend (typecheck, lint, Vitest, production build, and live Chrome E2E)
+cd frontend
+npm run typecheck && npm run lint && npm run test && npm run build
+npm run e2e   # expects backend on VITE_API_TARGET (default http://127.0.0.1:18080)
+
+# Backend unit, jqwik property & ArchUnit tests (no Docker needed)
+mvn -f backend/pom.xml test -B
+
+# Backend full suite with Testcontainers PG16 + Redis 7 & chaos tests
+mvn -f backend/pom.xml verify -Pit -B "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
+
+# Local stress benchmark (Windows: .\backend\bom-load-harness\run-stress-bench.ps1 -Mode java-pg16)
+./backend/bom-load-harness/run-stress-bench.sh --mode java-pg16
+
+# OpenAPI contract lint & Compose config checks
+npx --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml
 docker compose -f backend/infra/docker-compose.yml config --quiet
 docker compose -f backend/infra/docker-compose.yml -f backend/infra/docker-compose.load.yml config --quiet
 docker compose -f backend/infra/docker-compose.yml -f backend/infra/docker-compose.chaos.yml --profile chaos config --quiet
 ```
 
-### Local Ports
+Latest verified snapshot (full breakdown in [docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md)):
 
-| Service | Host Port | Purpose |
-|---|---:|---|
-| Frontend Portal (`frontend/`) | `5173` | React 19 dev server (preview: `4173`) |
-| Mars Core API (`mars-app`) | `18080` *(default; override via `MARS_APP_HOST_PORT`)* | Core banking REST API (`/api/v1/**`, `/swagger-ui.html`, `/actuator/**`) |
-| Earth Correspondent (`earth-app`) | `8081` | Wire receiver, recon snapshot, fault injector, `/swagger-ui.html` |
-| Mars PostgreSQL 16 (`mars-pg`) | `15432` | Mars ledger, settlements, outbox, audit |
-| Earth PostgreSQL 16 (`earth-pg`) | `15433` | Earth vostro, gross clearing, wire inbox/outbox |
-| Redis (`redis`) | `6379` | Fail-closed auth/money rate limiting |
-| Grafana (`grafana`) | `3000` | Dashboards (`admin` / `admin`) |
-| Prometheus (`prometheus`) | `9090` | Metrics scrape & 20 alert rules |
-| Loki / Promtail | `3100` / `9080` | Structured JSON logs (7d retention) |
-| Tempo / OTel Collector | `3200` / `4317`, `4318` | Distributed tracing & telemetry fan-out |
+- **Backend:** 281 passed, 0 failed (`mvn test -B`); prior `mvn verify -Pit` baseline: 294 passed (`StressBenchmarkHarnessIT` excluded from default/CI runs).
+- **Frontend:** 44/44 Vitest passed (14 files); `typecheck`, `lint`, non-demo & demo builds, and Chrome Playwright E2E all pass.
+- **OpenAPI:** [docs/api/openapi.yaml](docs/api/openapi.yaml) is `3.0.3` (`v2.2.0`, 49 paths / 53 ops, Spectral 0 errors); runtime Swagger UI serves `OAS 3.1` via `springdoc 2.8.6` (Mars: 50 paths, Earth: 3 paths).
+- **Benchmarks:** PG16 burst at 118.14 TPS (p95 174.25 ms, 0 errors); Ed25519 at 1,716.63 ops/s (local run; `results/java-bench-measured.json` is not committed).
 
-> **Demo seeded logins (`demo` / `dev` profiles only):**
-> - `aria.vance@gale.mars` / `MarsDemoPass!2026` (`CUSTOMER`, Gale)
-> - `kael.thorne@hellas.mars` / `MarsDemoPass!2026` (`CUSTOMER`, Hellas)
-> - `ops@bankofmars.local` / `MarsOpsPass!2026` (`OPS`)
-> - `admin@bankofmars.local` / `MarsAdminPass!2026` (`ADMIN`, `OPS`, `AUDITOR`)
+</details>
 
----
+## Security & Scope
 
-## Frontend Module Backing Status
+- **Local dev vs. production:** `docker-compose.yml` is strictly for local dev/demo (loopback ports, seeded accounts). Production deploys use `application-prod.yml` — fail-fast env vars (no dev credential fallbacks), Swagger disabled by default, internal Actuator/Prometheus ports (`9091` Mars, `9092` Earth), fail-closed rate limits, and known Ed25519 keys.
+- **Auth cookie mode:** `BOM_REFRESH_COOKIE_ENABLED=true` (default in prod) switches refresh tokens to an `HttpOnly; Secure; SameSite=Strict` cookie (`bom_refresh`); dev and cross-origin demo modes use `sessionStorage` + JSON body.
+- **Versioning & non-goals:** Artifacts are versioned independently (`backend/` `0.1.0-SNAPSHOT`, `frontend/` `1.0.0`, OpenAPI `2.2.0`). No live banking rails, KMS/HSM custody, or cloud Terraform IaC are included; cards, offline EMV/NFC, batch payroll, merchant acquiring, webhooks, KYC/OTP vendors, and PDF exports are deferred per [ADR-012](docs/adr/ADR-012-offline-outpost-phase2.md).
 
-- **Live `bom-mars-core` API:** Auth (`/login`, `/register`, single-flight refresh), Overview (consolidated net worth, accounts, recent settlements, Light-Delay Queue), Accounts & Funding (open account, tokenized funding sources, sequence-cursor ledger, formula-safe CSV export), Transfers & FX (`M2M` instant, `M2E` / `E2M` async, live quotes, cut-off/moratorium warnings, idempotent submit, Journey Drawer, pre-dispatch cancel), Notifications, Public `/status`, and `/track/:shareToken`.
-- **Phase 2 Mock Adapters (`Simulated Preview`):** Colony Bonds (`/bonds`) and Cards & Credit Controls (`/cards`, deferred per [ADR-012](docs/adr/ADR-012-offline-outpost-phase2.md)) use typed local adapters (`bondsService.ts`, `cardsService.ts`) and do not touch live balances. Set `VITE_ENABLE_PHASE2_MOCKS=true` to show the simulated Helium-3 Vault card on Overview.
+## Documentation
 
-See [frontend/README.md](frontend/README.md) for frontend scripts and CORS setup.
-
----
-
-## Testing & Verification
-
-**PowerShell (Windows):**
-```powershell
-# Frontend: typecheck, lint, Vitest unit/MSW integration, build, and live Chrome Playwright E2E
-cd frontend
-npm run typecheck
-npm run lint
-npm run test
-npm run build
-npm run e2e   # expects backend running on VITE_API_TARGET (default http://127.0.0.1:18080)
-
-# Backend: unit, jqwik property, ArchUnit, Testcontainers PG16 + Redis 7 ITs & chaos tests
-mvn -f backend/pom.xml verify -Pit -B "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
-
-# Backend: compile & unit tests only (no Docker needed)
-mvn -f backend/pom.xml test -B
-
-# Runnable local stress benchmark (generates uncommitted results/java-bench-measured.json)
-.\backend\bom-load-harness\run-stress-bench.ps1 -Mode java-pg16
-
-# Static OpenAPI contract lint (Spectral)
-npx.cmd --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml
-```
-
-**Bash (macOS/Linux):**
-```bash
-# Frontend: typecheck, lint, Vitest unit/MSW integration, build, and live Chrome Playwright E2E
-cd frontend
-npm run typecheck
-npm run lint
-npm run test
-npm run build
-npm run e2e   # expects backend running on VITE_API_TARGET (default http://127.0.0.1:18080)
-
-# Backend: unit, jqwik property, ArchUnit, Testcontainers PG16 + Redis 7 ITs & chaos tests
-mvn -f backend/pom.xml verify -Pit -B "-Dit.test=!StressBenchmarkHarnessIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
-
-# Backend: compile & unit tests only (no Docker needed)
-mvn -f backend/pom.xml test -B
-
-# Runnable local stress benchmark (generates uncommitted results/java-bench-measured.json)
-./backend/bom-load-harness/run-stress-bench.sh --mode java-pg16
-
-# Static OpenAPI contract lint (Spectral)
-npx --yes @stoplight/spectral-cli lint docs/api/openapi.yaml --ruleset .spectral.yaml
-```
-
----
-
-## Screenshots & Live Metrics
-
-All screenshots below were captured against the running local stack after a live mixed traffic burst (`311` HTTP requests across auth, accounts, quotes, reversible `M2M` transfers, analytics, and logs).
-
-### Web Portal (`frontend/`)
-
-| Obsidian Vault (Dark) | Regolith Parchment (Light) |
+| Area | Links |
 |---|---|
-| ![Overview Dark](docs/screenshots/portal-overview-dark.png) | ![Overview Light](docs/screenshots/portal-overview-light.png) |
-
-| Earth–Mars Transfers & FX | Accounts & Immutable Ledger |
-|---|---|
-| ![Transfers FX](docs/screenshots/portal-transfers-dark.png) | ![Accounts Ledger](docs/screenshots/portal-accounts-dark.png) |
-
-| Colony Bonds (`Simulated Preview`) | Cards & Credit (`Simulated Preview`) |
-|---|---|
-| ![Colony Bonds](docs/screenshots/portal-bonds-dark.png) | ![Cards Credit](docs/screenshots/portal-cards-dark.png) |
-
-| Public Network Status (`/status`) | Mobile Overview (`390×844`) |
-|---|---|
-| ![Public Status](docs/screenshots/portal-status-dark.png) | ![Mobile Overview](docs/screenshots/portal-overview-mobile.png) |
-
-### Grafana Dashboards (`backend/infra/grafana/`)
-
-| Platform & Infrastructure Health | Load & Settlement Telemetry |
-|---|---|
-| ![Grafana System](docs/screenshots/grafana-system.png) | ![Grafana Load](docs/screenshots/grafana-load.png) |
-
-| Interplanetary Wire & Settlement Ops | Centralized Logs & Security / Audit (Loki) |
-|---|---|
-| ![Grafana Settlement](docs/screenshots/grafana-settlement.png) | ![Grafana Logs Audit](docs/screenshots/grafana-logs-audit.png) |
-
-| Executive & Business Analytics |
-|---|
-| ![Grafana Executive](docs/screenshots/grafana-executive.png) |
-
-### Prometheus & OpenAPI / Swagger UI
-
-| Prometheus Targets (`6/6 UP`) | Prometheus Alert Rules |
-|---|---|
-| ![Prometheus Targets](docs/screenshots/prometheus-targets.png) | ![Prometheus Alerts](docs/screenshots/prometheus-alerts.png) |
-
-| Mars Core Swagger UI (`v2.2.0` · runtime `OAS 3.1` via `springdoc 2.8.6`) |
-|---|
-| ![Swagger UI](docs/screenshots/swagger-ui.png) |
-
----
-
-## Grafana Dashboards & Alerts
-
-All 5 dashboards auto-provision under `backend/infra/grafana/dashboards/` (`69` visualization panels + `22` layout rows = `91` total JSON entries, linked via Prometheus exemplars, Tempo `tracesToLogsV2`, and Loki `derivedFields`):
-
-| Dashboard | UID | Viz Panels | Rows | Focus |
-|---|---|---:|---:|---|
-| [bank-of-mars-executive.json](backend/infra/grafana/dashboards/bank-of-mars-executive.json) | `bom-executive-v1` | 15 | 4 | Volume, fee revenue, active accounts, colony activity, sanctions funnel, SLA |
-| [bank-of-mars-settlement.json](backend/infra/grafana/dashboards/bank-of-mars-settlement.json) | `bom-settlement-v1` | 15 | 5 | Earth link state, queue/DLQ depth, OWLT, drain rate, leg p50/p95/p99, recon breaks |
-| [bank-of-mars-system.json](backend/infra/grafana/dashboards/bank-of-mars-system.json) | `bom-system-v1` | 16 | 4 | Scrape health, HTTP RPS/latency, 4xx/5xx, JVM heap/GC/CPU, HikariCP, Redis |
-| [bank-of-mars-logs-audit.json](backend/infra/grafana/dashboards/bank-of-mars-logs-audit.json) | `bom-logs-audit-v1` | 12 | 5 | Loki ERROR/WARN streams, auth/brute-force spikes, rate limits, maker-checker |
-| [bank-of-mars-load.json](backend/infra/grafana/dashboards/bank-of-mars-load.json) | `bom-load-v1` | 11 | 4 | Load test KPIs, M2M latency vs SLOs, HikariCP saturation, priority drain |
-| **Total** | **5 dashboards** | **69** | **22** | — |
-
-20 alert rules live in [backend/infra/prometheus/alerts.yml](backend/infra/prometheus/alerts.yml) across `bank_of_mars_financial_integrity`, `bank_of_mars_settlement_ops`, `bank_of_mars_api_and_infra`, and `bank_of_mars_security_and_logs`.
-
----
-
-## Security Posture, Local-Dev Scope & Non-Goals
-
-- **Local dev/demo only:** `backend/infra/docker-compose.yml` is strictly for local development and demos — all host ports bind to loopback (`127.0.0.1`), and seeded credentials belong solely to the `demo`/`dev` profiles.
-- **Production profile (`application-prod.yml`):** Fails fast if required DB credentials or secrets are unset (no dev fallbacks), disables Swagger/OpenAPI UI by default (`SPRINGDOC_ENABLED=false`), isolates Actuator/Prometheus onto internal management ports (`9091` Mars, `9092` Earth; `bom.security.expose-prometheus-publicly=false`), and enforces fail-closed rate limiting and known Ed25519 keys. See [backend/README.md](backend/README.md).
-- **Refresh-token transport (`BOM_REFRESH_COOKIE_ENABLED`):** Opt-in flag (`false` default for dev/cross-origin `sessionStorage` + JSON body flow; `true` in `application-prod.yml`). When enabled, `bom-mars-core` sets an `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` `bom_refresh` cookie and clears it on logout.
-- **Component versioning:** Independently versioned by artifact — `backend/` Maven modules `0.1.0-SNAPSHOT`, `frontend/` portal `1.0.0`, and `docs/api/openapi.yaml` `2.2.0`.
-- **Non-goals:** No live banking-rail connectivity, no KMS/HSM key custody baked into the repo, and no production cloud IaC/Terraform. Cards, PAN vaulting, offline EMV/NFC terminals, batch payroll (`pain.001`), merchant acquiring, webhooks, KYC/OTP vendor integrations, and PDF exports remain deferred to Phase 2 per [ADR-012](docs/adr/ADR-012-offline-outpost-phase2.md).
-- **Policies & governance:** [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [CHANGELOG.md](CHANGELOG.md) · [backend/README.md](backend/README.md).
-
----
-
-## Documentation Map
-
-- **[backend/README.md](backend/README.md)** — Backend modules, `application-prod.yml`, management ports, and `bom_refresh` cookie flag.
-- **[docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md)** — Backend modules, security, observability, Swagger UI, and tests.
-- **[frontend/README.md](frontend/README.md)** — React portal scripts, env variables (`VITE_API_TARGET`, `VITE_DEMO_MODE`), API codegen, and CORS notes.
-- **[docs/api/openapi.yaml](docs/api/openapi.yaml)** — Canonical OpenAPI `3.0.3` contract (`2.2.0`, 49 paths / 53 operations); runtime Swagger UI renders `OAS 3.1` via `springdoc 2.8.6`.
-- **[docs/api/CONTRACT_FREEZE.md](docs/api/CONTRACT_FREEZE.md)** — Historical v1 baseline freeze (`2.0.0-design`, 31 operations / 28 paths).
-- **[docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md)** — Backend/IT/chaos coverage and measured stress benchmarks.
-- **[docs/PRODUCT_DESIGN.md](docs/PRODUCT_DESIGN.md)** — Vision, P1–P8 principles, `MRS` currency, Mars24 timekeeping.
-- **[docs/OPERATIONS_AND_ECONOMICS.md](docs/OPERATIONS_AND_ECONOMICS.md)** — Conjunction queue math, window-based SLOs, DR/PITR, runbooks, unit economics.
-- **[docs/adr/README.md](docs/adr/README.md)** — 12 Architecture Decision Records (`ADR-001` through `ADR-012`).
-- **[docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md)** — Pre-implementation 26-perspective audit scorecard.
-- **[PRODUCT.md](PRODUCT.md)** — Full-stack product purpose, domain rules, and scope commitments.
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Local setup, quality gates, and PR conventions.
-- **[SECURITY.md](SECURITY.md)**, **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)**, **[CHANGELOG.md](CHANGELOG.md)** — Security reporting, community standards, and release notes.
-- **[docs/db/schema.sql](docs/db/schema.sql)** & **[docs/db/earth_correspondent.sql](docs/db/earth_correspondent.sql)** — **Reference DDL snapshots only**; Flyway migrations under `backend/**/db/migration/` (`backend/bom-mars-core/src/main/resources/db/migration/` and `backend/bom-earth-correspondent/src/main/resources/db/migration/`) are authoritative.
-
----
+| Setup & Guides | [Backend](backend/README.md) · [Frontend](frontend/README.md) · [Implementation Guide](docs/IMPLEMENTATION_GUIDE.md) · [Load Harness](backend/bom-load-harness/README.md) |
+| API & Schema | [OpenAPI 2.2.0](docs/api/openapi.yaml) · [Contract Freeze](docs/api/CONTRACT_FREEZE.md) · Reference DDL ([Mars](docs/db/schema.sql), [Earth](docs/db/earth_correspondent.sql)) — Flyway migrations in `backend/**/db/migration/` are authoritative |
+| Architecture & Product | [ADRs (001–012)](docs/adr/README.md) · [Product Spec](PRODUCT.md) · [Product Design](docs/PRODUCT_DESIGN.md) · [Audit Report](docs/AUDIT_REPORT.md) |
+| Quality & Ops | [Test Strategy](docs/TEST_STRATEGY.md) · [Operations & Economics](docs/OPERATIONS_AND_ECONOMICS.md) |
+| Governance | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) |
 
 ## License
 
