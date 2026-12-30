@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { check } from 'k6';
 
-export const BASE_URL = __ENV.BASE_URL || 'http://host.docker.internal:8080/api/v1';
+export const BASE_URL = __ENV.BASE_URL || 'http://host.docker.internal:18080/api/v1';
 
 export function uuidV4() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {

@@ -72,6 +72,7 @@ services:
   pgbouncer:
     image: edoburu/pgbouncer:latest
     container_name: bom-pgbouncer
+    mem_limit: 128m
     profiles: ["pgbouncer"]
     environment:
       DATABASE_URL: postgres://bom_app:${MARS_DB_APP_PASSWORD:-bom_app_dev}@mars-pg:5432/bank_of_mars
@@ -79,7 +80,7 @@ services:
       MAX_CLIENT_CONN: "500"
       DEFAULT_POOL_SIZE: "25"
     ports:
-      - "6432:5432"
+      - "127.0.0.1:6432:5432"
     depends_on:
       mars-pg:
         condition: service_healthy

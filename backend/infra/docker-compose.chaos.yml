@@ -1,13 +1,14 @@
-# Chaos testing overlay (Toxiproxy for Redis outage & Mars<->Earth link faults).
+# Chaos testing overlay (local dev/testing only — Toxiproxy for Redis outage & Mars<->Earth link faults).
 services:
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.11.0
     container_name: bom-toxiproxy
+    mem_limit: 128m
     profiles: ["chaos"]
     ports:
-      - "8474:8474"   # Toxiproxy control API
-      - "16379:16379" # Proxied Redis
-      - "18081:18081" # Proxied Earth correspondent
+      - "127.0.0.1:8474:8474"   # Toxiproxy control API
+      - "127.0.0.1:16379:16379" # Proxied Redis
+      - "127.0.0.1:18081:18081" # Proxied Earth correspondent
     depends_on:
       - redis
       - earth-app

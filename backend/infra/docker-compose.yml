@@ -1,7 +1,13 @@
+# IMPORTANT: LOCAL DEVELOPMENT & DEMO ONLY — DO NOT DEPLOY TO PRODUCTION.
+# - Host ports are bound to 127.0.0.1 to avoid exposing databases/telemetry on LAN interfaces.
+# - Fallback DB/Grafana credentials and dev-profile defaults are strictly for local development.
+# - Real deployments must use SPRING_PROFILES_ACTIVE=prod (application-prod.yml), explicit secrets,
+#   strict Ed25519 key verification, and isolated internal management ports.
 services:
   mars-pg:
     image: postgres:16-alpine
     container_name: bom-mars-pg
+    mem_limit: 1024m
     environment:
       POSTGRES_DB: bank_of_mars
       POSTGRES_USER: ${MARS_DB_OWNER_USER:-postgres}
@@ -17,7 +23,7 @@ services:
       - -c
       - max_connections=200
     ports:
-      - "${MARS_PG_HOST_PORT:-15432}:5432"
+      - "127.0.0.1:${MARS_PG_HOST_PORT:-15432}:5432"
     volumes:
       - mars-pg-data:/var/lib/postgresql/data
       - ./postgres/mars-init.sh:/docker-entrypoint-initdb.d/01-mars-init.sh:ro
@@ -30,6 +36,7 @@ services:
   earth-pg:
     image: postgres:16-alpine
     container_name: bom-earth-pg
+    mem_limit: 512m
     environment:
       POSTGRES_DB: earth_correspondent
       POSTGRES_USER: ${EARTH_DB_OWNER_USER:-postgres}
@@ -45,7 +52,7 @@ services:
       - -c
       - max_connections=120
     ports:
-      - "${EARTH_PG_HOST_PORT:-15433}:5432"
+      - "127.0.0.1:${EARTH_PG_HOST_PORT:-15433}:5432"
     volumes:
       - earth-pg-data:/var/lib/postgresql/data
       - ./postgres/earth-init.sh:/docker-entrypoint-initdb.d/01-earth-init.sh:ro
@@ -58,9 +65,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: bom-redis
+    mem_limit: 256m
     command: ["redis-server", "--appendonly", "no"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -70,29 +78,33 @@ services:
   tempo:
     image: grafana/tempo:2.6.1
     container_name: bom-tempo
+    mem_limit: 384m
+    # Local-dev only: allows writing to named volume /tmp/tempo without host UID mismatch.
     user: "0:0"
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
       - ./tempo/tempo.yaml:/etc/tempo.yaml:ro
       - tempo-data:/tmp/tempo
     ports:
-      - "3200:3200"
+      - "127.0.0.1:3200:3200"
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.114.0
     container_name: bom-otel
+    mem_limit: 192m
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ./otel/otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
     ports:
-      - "4317:4317"
-      - "4318:4318"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
     depends_on:
       - tempo
 
   prometheus:
     image: prom/prometheus:v3.0.1
     container_name: bom-prometheus
+    mem_limit: 512m
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=7d
@@ -101,33 +113,37 @@ services:
       - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
 
   loki:
     image: grafana/loki:3.3.2
     container_name: bom-loki
+    mem_limit: 384m
     command: ["-config.file=/etc/loki/loki-config.yaml"]
     volumes:
       - ./loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
       - loki-data:/loki
     ports:
-      - "3100:3100"
+      - "127.0.0.1:3100:3100"
 
   promtail:
     image: grafana/promtail:3.3.2
     container_name: bom-promtail
+    mem_limit: 128m
     command: ["-config.file=/etc/promtail/promtail-config.yaml"]
     volumes:
       - ./promtail/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
+      # Local-dev only: read-only Docker socket enables bom-* container log discovery.
       - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
-      - "9080:9080"
+      - "127.0.0.1:9080:9080"
     depends_on:
       - loki
 
   grafana:
     image: grafana/grafana:11.4.0
     container_name: bom-grafana
+    mem_limit: 256m
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
@@ -138,7 +154,7 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
       - tempo
@@ -149,6 +165,7 @@ services:
       context: ../..
       dockerfile: backend/infra/docker/earth-correspondent.Dockerfile
     container_name: bom-earth-app
+    mem_limit: 512m
     labels:
       bom.env: ${BOM_ENV:-local}
     environment:
@@ -159,14 +176,15 @@ services:
       EARTH_DB_OWNER_USER: ${EARTH_DB_OWNER_USER:-postgres}
       EARTH_DB_OWNER_PASSWORD: ${EARTH_DB_OWNER_PASSWORD:-earth_owner_dev}
       MARS_BASE_URL: http://mars-app:8080
-      # Fail-closed by default in application.yml. Pass EARTH_TRUSTED_MARS_KEY_ID +
-      # EARTH_TRUSTED_MARS_PUBLIC_KEY_B64 with MARS_WIRE_PRIVATE_KEY_B64 to enable strict live PKI.
+      # Local-dev convenience override: application.yml and application-prod.yml fail closed (true).
+      # Set EARTH_REQUIRE_KNOWN_KEY=true with EARTH_TRUSTED_MARS_KEY_ID, EARTH_TRUSTED_MARS_PUBLIC_KEY_B64,
+      # and MARS_WIRE_PRIVATE_KEY_B64 to enforce strict Ed25519 verification locally.
       EARTH_REQUIRE_KNOWN_KEY: ${EARTH_REQUIRE_KNOWN_KEY:-false}
       EARTH_TRUSTED_MARS_KEY_ID: ${EARTH_TRUSTED_MARS_KEY_ID:-}
       EARTH_TRUSTED_MARS_PUBLIC_KEY_B64: ${EARTH_TRUSTED_MARS_PUBLIC_KEY_B64:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     depends_on:
       earth-pg:
         condition: service_healthy
@@ -181,6 +199,7 @@ services:
       context: ../..
       dockerfile: backend/infra/docker/mars-core.Dockerfile
     container_name: bom-mars-app
+    mem_limit: 1024m
     labels:
       bom.env: ${BOM_ENV:-local}
     environment:
@@ -200,7 +219,7 @@ services:
       BOM_CORS_ALLOWED_ORIGINS: ${BOM_CORS_ALLOWED_ORIGINS:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
-      - "${MARS_APP_HOST_PORT:-18080}:8080"
+      - "127.0.0.1:${MARS_APP_HOST_PORT:-18080}:8080"
     depends_on:
       mars-pg:
         condition: service_healthy

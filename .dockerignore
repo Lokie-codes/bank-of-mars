@@ -1,0 +1,50 @@
+# Version control & CI metadata
+.git
+.github
+
+# Local AI / editor tooling
+.agent
+.agents
+.claude
+.gemini
+.opencode
+.idea
+.vscode
+
+# Secrets & local env
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+
+# Build outputs & test artifacts
+**/target
+**/.jqwik-database
+*.log
+logs
+
+# Frontend (not needed for backend Docker builds)
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
+frontend/.vite
+frontend/.vercel
+.vercel
+
+# Docs & media (keep pom.xml and source intact)
+docs/screenshots
+*.md
+**/*.md
+
+# Load harness generated outputs
+backend/bom-load-harness/results
+k6-results
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

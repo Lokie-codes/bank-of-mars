@@ -29,6 +29,14 @@ hs_err_pid*
 logs/
 *.log
 k6-results/
+**/.jqwik-database
+
+# Local AI / Agent Tooling
+.agent/
+.agents/
+.claude/
+.gemini/
+.opencode/
 
 # Frontend (Node / Vite / Playwright)
 node_modules/

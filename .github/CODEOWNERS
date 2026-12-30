@@ -1,0 +1,15 @@
+# Default owner for Bank of Mars
+* @Lokie-codes
+
+# Security, CI/CD, and infrastructure
+/.github/ @Lokie-codes
+/backend/infra/ @Lokie-codes
+/SECURITY.md @Lokie-codes
+
+# Backend modules and contracts
+/backend/ @Lokie-codes
+/docs/api/ @Lokie-codes
+/docs/db/ @Lokie-codes
+
+# Frontend portal
+/frontend/ @Lokie-codes
