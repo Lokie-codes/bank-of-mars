@@ -2,7 +2,7 @@
 
 **Live Demo:** [https://bank-of-mars.vercel.app](https://bank-of-mars.vercel.app) (`VITE_DEMO_MODE=true` — in-browser simulated Mars Core API; sign in with `aria.vance@gale.mars` / any password).
 
-**Design (Figma):** [https://www.figma.com/design/Oqa2jSaXvl4YkMEa6iwnJG](https://www.figma.com/design/Oqa2jSaXvl4YkMEa6iwnJG)
+**Design (Figma):** [https://www.figma.com/design/Oqa2jSaXvl4YkMEa6iwnJG](https://www.figma.com/design/Oqa2jSaXvl4YkMEa6iwnJG) · **Source (Google Stitch):** [https://stitch.google.com/projects/5500838534077821192](https://stitch.google.com/projects/5500838534077821192)
 
 React 19 + TypeScript + Vite banking portal implementing the **Obsidian Vault (Dark)** and **Regolith Parchment (Light)** design system against `bom-mars-core` OpenAPI `2.2.0`.
 
