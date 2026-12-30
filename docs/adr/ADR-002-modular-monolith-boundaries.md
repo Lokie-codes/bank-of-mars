@@ -12,17 +12,21 @@ Deploy **one Mars-side Spring Boot 3 application** (Java 21) paired with an inde
 
 ```text
 com.bankofmars
-├── shared        # Money, Currency, ValueDate, DomainException, Clock port (no deps)
-├── time          # Allison & McEwen (2000) MTC/MSD/LMST, ephemeris, cut-off, conjunction_calendar
-├── auth          # Argon2id, JWT, refresh_tokens, user_roles, login lockout, ownership guard
-├── ledger        # Chart of Accounts, immutable journal posting (JDBC/jOOQ), balance query
-├── transfer      # Quotes, M2M instant, M2E/E2M creation, cancel, reversal, state machine
-├── settlement    # earth_settlements SKIP LOCKED worker, Ed25519 signing, wire client, DLQ
-├── compliance    # Sanctions screening (creation + T+0 re-screen), AML velocity alerts
-├── recon         # Bilateral gross reconciliation, SUSPENSE breaks, reserve attestations
-├── outbox        # outbox_events polling publisher + W3C traceId propagation
-├── audit         # Append-only non-PII audit_log + maker_checker_approvals
-└── status        # Public /status read model & windowed SLO metrics
+├── shared        # Money, Currency, ValueDate, DomainException, Clock port, HashUtils, PaginationSupport, EarthRestClientFactory (no internal deps)
+├── time          # Allison & McEwen (2000) MTC/MSD/LMST, ephemeris, cut-off, conjunction_calendar (no internal deps)
+├── config        # BomProperties, RuntimeBeansConfig, MetricsConfig, JdbcSessionConfig, OpenApiConfig
+├── bootstrap     # DevDemoDataSeeder (gated strictly behind dev/demo profiles)
+├── auth          # Argon2id, JWT, refresh_tokens, user_roles, login lockout, ownership guard, Redis rate limiter
+├── ledger        # Chart of Accounts, immutable journal posting, balance query, idempotency & IdempotentTxRunner
+├── transfer      # Quotes, M2M instant, M2E/E2M creation, cancel, reversal, read/journey service, state machine
+├── settlement    # earth_settlements SKIP LOCKED worker, Ed25519 signing/ACK verification, wire client, DLQ, KeyRing admin
+├── compliance    # Sanctions screening (creation + T+0 re-screen), AML velocity alerts, erasable transfer_notes
+├── recon         # Bilateral gross reconciliation, Earth sync, SUSPENSE breaks, reserve attestations
+├── outbox        # outbox_events + notifications services and standalone controllers
+├── audit         # Append-only non-PII audit_log + maker_checker_approvals + ApprovalController
+├── status        # Public /status read model & windowed SLO metrics (strictly read-only)
+├── analytics     # Staff-only SQL-backed KPI, volume, latency percentile, colony, and status analytics
+└── observability # Bounded 2,000-entry structured log ring buffer, JSON Logback layout, /logs & /audit APIs
 ```
 
 **Allowed dependency rules (ArchUnit-enforced):**

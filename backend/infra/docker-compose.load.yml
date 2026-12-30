@@ -2,7 +2,7 @@
 # Total container memory budget: 6.0 GiB (leaves ~1.4 GiB headroom for Docker/OS page cache).
 #   mars-pg: 2048M / 4.0 CPUs | earth-pg: 768M / 2.0 CPUs | mars-app: 1280M / 3.0 CPUs
 #   earth-app: 512M / 1.0 CPU | redis: 256M | prometheus: 512M | grafana: 256M
-#   tempo: 384M | otel-collector: 192M  (Sum = 6,208M max burst)
+#   tempo: 384M | otel-collector: 192M | loki: 384M | promtail: 128M (Sum = 6,720M max burst)
 services:
   mars-pg:
     cpus: "4.0"
@@ -41,6 +41,14 @@ services:
   prometheus:
     cpus: "0.5"
     mem_limit: 512m
+
+  loki:
+    cpus: "0.5"
+    mem_limit: 384m
+
+  promtail:
+    cpus: "0.25"
+    mem_limit: 128m
 
   grafana:
     cpus: "0.5"

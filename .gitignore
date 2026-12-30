@@ -25,15 +25,16 @@ build/
 *.war
 hs_err_pid*
 
-# Node / Frontend (Phase 4+)
-node_modules/
-dist/
-coverage/
-*.tsbuildinfo
-
 # Logs & Test Artifacts
 logs/
 *.log
-playwright-report/
-test-results/
 k6-results/
+
+# Frontend (Node / Vite / Playwright)
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo

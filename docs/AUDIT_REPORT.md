@@ -2,12 +2,11 @@
 
 **Audit Date:** 2026-12-24  
 **Audited Baseline Commit:** `82f0e91` (`master`, pre-fix state — original files recoverable via `git show 82f0e91:<path>`)  
-**Audited Scope:** Pre-implementation design pack only (`docs/BANK_OF_MARS_BRAINSTORM.md`, `docs/BANK_OF_MARS_PRODUCT_DESIGN.md`, `docs/docs/decisions.md`, `docs/api/openapi.yaml`, `docs/db/schema.sql`, `docs/branding/logo.png`). Zero app code, README, CI, tests, Docker Compose, or wireframes existed at audit time.
+**Audited Scope:** Historical pre-implementation design pack (`docs/BANK_OF_MARS_BRAINSTORM.md`, `docs/BANK_OF_MARS_PRODUCT_DESIGN.md`, `docs/docs/decisions.md`, `docs/api/openapi.yaml`, `docs/db/schema.sql`). Zero app code, README, CI, tests, or Docker Compose existed at audit time.
 
 > **How to use this document:**
-> - **All 26 perspectives** (21 requested + 5 bonus) are preserved here with raw vs. calibrated **1–10** scores, verified evidence, flaws, and "to reach 8/10+" checklists.
-> - **Non-UI/UX design issues** are being resolved across `README.md`, `docs/PRODUCT_DESIGN.md`, `docs/OPERATIONS_AND_ECONOMICS.md`, `docs/TEST_STRATEGY.md`, `docs/adr/`, `docs/db/`, and `docs/api/openapi.yaml`.
-> - **UI / UX / Branding / Motion / Accessibility visual items** are intentionally untouched and consolidated in [Section 7 — UI/UX Handoff](#uiux-handoff) for a dedicated conversation thread.
+> - **This repository is now backend-only.** Frontend UI, branding, and visual design files were removed.
+> - Historical scores for **non-UI/UX engineering & domain perspectives** are preserved below with raw vs. calibrated **1–10** scores, verified evidence, and resolutions applied across `README.md`, `docs/PRODUCT_DESIGN.md`, `docs/OPERATIONS_AND_ECONOMICS.md`, `docs/TEST_STRATEGY.md`, `docs/adr/`, `docs/db/`, and `docs/api/openapi.yaml`.
 
 ---
 
@@ -30,16 +29,16 @@
 | # | Perspective | Raw | Cal. | Status After Design Pass | Primary Verdict |
 |---|---|---:|---:|---|---|
 | 1 | Product Designer | 5 | **4** | Partial *(non-UI fixed; research/wireframes deferred)* | Strong framing & principles, zero research/KPIs/pricing/wireframes, Sol-vs-Ares drift |
-| 2 | UI Perspective | 3 | **2** | **UI/UX Thread** | 9 raw hexes (most fail AA), 3 font names; zero screens, scales, or semantic tokens |
-| 3 | UX Perspective | 4 | **4** | **UI/UX Thread** *(API quote/states fixed)* | Strong journey metaphor; missing flows, error/DEAD_LETTER states, undo/CoP, dual-clock UX |
-| 4 | Art Designer (`logo.png`) | 4 | **4** | **UI/UX Thread** | Solid hero concept, but AI artifacts, dirty alpha, hex drift, unreadable at 16px |
-| 5 | Senior Animator | 2 | **2** | **UI/UX Thread** | 6 one-liners; zero durations/easings/prototypes; perf rule contradicts effects |
+| 2 | UI Perspective | 3 | **2** | **Removed (backend-only)** | Retired with frontend removal |
+| 3 | UX Perspective | 4 | **4** | **Removed (backend-only)** | API quote/states fixed; frontend removed |
+| 4 | Art Designer | 4 | **4** | **Removed (backend-only)** | Retired with frontend removal |
+| 5 | Senior Animator | 2 | **2** | **Removed (backend-only)** | Retired with frontend removal |
 | 6 | Story Builder | 5 | **4** | **Design Fixed** | Memorable hook; baseline had 6 math/astronomy/causality errors in flagship story |
 | 7 | Major Stakeholders | 4 | **3** | **Design Fixed** *(MVP honestly scoped)* | 3 of 6 baseline personas were token rows; Earth→Mars couldn't persist in SQL |
 | 8 | PM / Business Model & Incentives | 2 | **2** | **Design Fixed** | \$0 stated revenue (no NIM), unaddressed conjunction float, gameable priority queue |
 | 9 | Senior Architect | 4 | **4** | **Design Fixed** *(code pending P1)* | Sound macro shape; lacked module map, dual-async ownership, Earth schema, 7 ADRs |
 | 10 | Backend Developer | 3 | **2** | **Design Fixed** *(code pending P1)* | Zero code; JWT on `/login`, 19/26 untyped ops, dead `Error`, 9 missing routes, drift |
-| 11 | Frontend Developer | 2 | **2** | **API Unblocked; UI/UX Thread + P3** | Zero code/FE spec; broken OpenAPI broke typed codegen; no offline/clock/kiosk spec |
+| 11 | Frontend Developer | 2 | **2** | **Removed (backend-only)** | API contract typed (`openapi.yaml`); frontend removed |
 | 12 | DB Designer (`schema.sql`) | 3 | **3** | **Design Fixed** *(run PG16 check w/ Docker)* | 3 fatal PG16 errors; missing `sequence`, `RESERVE`, `note`, indexes, constraints |
 | 13 | Data / Analytics & Reporting | 2 | **2** | **Design Fixed (architecture)** | Zero OLAP/CDC/bitemporal/reserve-proof design; promoted OLTP query anti-pattern |
 | 14 | Security & Fraud (Red Team) | 3 | **2** | **Design Fixed** *(impl pending P1)* | Double-spend schema, symmetric HMAC, BOLA, no maker-checker, PII trapped in logs |
@@ -50,7 +49,7 @@
 | 19 | Scientist | 3 | **2** | **Design Fixed** | 8 factual errors (Airy-0, offsets, 2024 MTC, 2025/2029 ephemeris, dust/RF, SEU) |
 | 20 | Physicist | 3 | **3** | **Design Fixed** | Bounds right; `214M km`, MSD, sidereal/solar, `100,000×` GR drift, FSPL wrong |
 | 21 | Veteran Banker | 3 | **3** | **Design Fixed** | Broken `CR−DR`, single-leg settle, nostro netting, HKD gaps, ISO/EMV/AML gaps |
-| B1 | Human Factors / A11y / i18n | 3 | **2** | **Ticker Fixed; Visuals → UI/UX Thread** | Light/sand AA failures, CVD collapse, `ARS`/`₳` collision, unverified glyphs, no i18n |
+| B1 | Human Factors / A11y / i18n | 3 | **2** | **Ticker Fixed** | `ARS`/`₳` collision resolved to ASCII `MRS`; visual UI removed |
 | B2 | CX & Dispute Ops | 2 | **2** | **Design Fixed** | Zero break-glass, wrong-recipient recall, lockouts, chargeback clocks, or estate plan |
 | B3 | Partner / External DX | 2 | **2** | **Design Fixed (spec)** | Zero webhooks, ISO 20022 mapping, batch payroll API, firmware versioning, sandbox |
 | B4 | Legal, Standards & Cross-Jurisdiction | 2 | **2** | **Design Fixed** | `ARS`/`₳` Argentina collision; zero OST, finality, licensing, or GDPR Art. 17(3)(b) |
@@ -60,44 +59,15 @@
 
 ## 3. Baseline Findings by Domain
 
-### A. Design, Visual Craft & Motion
+### A. Product Framing & Retired Visual Track
 
 #### 1. Product Designer — Raw `5` → Calibrated **`4/10`**
-- **Strengths:** Human two-sided model (Earth family + colonist), 8 principles (P1–P8), full-reserve honesty (P7), predictable conjunction turned into a T−30d planning feature, offline ATM reframing.
-- **Flaws:** Zero user research/JTBD interviews, zero product KPIs/funnels (only infra SLOs), zero wireframes/service blueprints/IA, zero pricing/fee model despite `FEE_INCOME`, GBP-vs-USD rail confusion (`GB-****-1234` with `fxRate: "1.000000"` on a `1:1 USD` peg), Sol/`MCR` vs Ares/`ARS` drift across docs.
-- **To reach 8/10+:** One canonical spec *(done)*, unit economics & dispute policies *(done)*, user research evidence, measurable product KPIs, and service blueprint *(partially done; visual blueprint → UI/UX thread)*.
+- **Strengths:** Human two-sided model (Earth family + colonist), 8 principles (P1–P8), full-reserve honesty (P7), predictable conjunction turned into a T−30d planning feature.
+- **Flaws:** Zero user research/JTBD interviews, zero product KPIs/funnels (only infra SLOs), zero pricing/fee model despite `FEE_INCOME`, GBP-vs-USD rail confusion (`GB-****-1234` with `fxRate: "1.000000"` on a `1:1 USD` peg), Sol/`MCR` vs Ares/`ARS` drift across docs.
+- **To reach 8/10+:** One canonical spec *(done)*, unit economics & dispute policies *(done)*, user research evidence, and measurable product KPIs.
 
-#### 2. UI Perspective — Raw `3` → Calibrated **`2/10`** *(UI/UX Thread)*
-- **Strengths:** Clear aesthetic lane (navy/rust/teal, Space Grotesk tabular numerals + Inter + JetBrains Mono).
-- **Flaws:** Only 9 raw hexes, 3 font names, and 4 surface bullets — zero screens, wireframes, Figma, grids, spacing/radii/elevation/type scales, icon specs, breakpoints, interactive states, dark/light semantic tokens, or Recharts data-viz rules. Claims `"brand rust is decorative"` while assigning `#C1440E` to CTAs; labels `#D9C5B0` Regolith Sand `"Cards on dark surfaces"` where every accent/status fails AA.
-- **To reach 8/10+:** Full Figma/CSS design system, semantic light/dark tokens with passing contrast per surface, scales, responsive mocks, component state sheet, and data-viz spec.
-
-#### 3. UX Perspective — **`4/10`** *(UI/UX Thread; API blockers fixed)*
-- **Strengths:** Parcel-tracking mental model, pre-click cut-off warnings, T−30d planning, unauthenticated `/status`.
-- **Flaws:** Zero flow diagrams, empty/error/offline/KYC-reject/`DEAD_LETTER` remediation states, Confirmation of Payee, or undo/cancel grace window (unused 13-min pre-departure gap). Dual-clock overload (`LMST`/`MTC`/`MSD`/`sol`/`GMT`/`BST`). Missing API support at baseline (no pre-confirm quote/cut-off endpoint, missing `residence` on register, omitted `RETRYING`, missing `queuePosition`/`eta.confidence`).
-- **To reach 8/10+:** Full flow & state matrices, quote endpoint *(fixed in OpenAPI)*, cancel-before-departure UX, progressive dual-clock disclosure, moderated usability tests (Earth parents reading dual clocks).
-
-#### 4. Art Designer (`docs/branding/logo.png`) — **`4/10`** *(UI/UX Thread)*
-- **Measured properties:** `1254×1254` `Format32bppArgb` PNG (`730,933 B`). Zero SVG/vector master, monochrome mark, light-mode variant, or wordmark.
-  - Emblem bbox (`A > 128`): `(227,175)–(1025,1043)` = **`44.0%`** canvas coverage (**`56.0%`** wasted transparent padding; asymmetric vertical margins `T=175`, `B=210`).
-  - Dirty alpha noise: **`0.30%`** pixels carry `A=1..10` (corner `(0,0)` is `(0,0,0,1)`) — typical AI background-removal export.
-  - Sampled means vs. spec tokens: navy `#070F29` vs `#0B1026` (`1.01:1`, crest vanishes on dark headers); rust `#C74603` vs `#C1440E` (drops Paper `#F7F3EE` contrast to **`4.41:1` FAIL**); teal `#30B8B2` vs `#2EC4B6` (`2.00:1` against `#C74603`, chromostereopsis); white `#FCFAF6` vs `#F7F3EE`.
-- **Visual flaws:** Unreadable mush at **16px** (flutes smear, teal orbit vanishes, rust rim shrinks to ~0.15–0.22px); crude at **32px**; legible at **64–96px+**. AI artifacts: jagged black diagonal slash near orbit, flat cow-print craters, broken teal orbit terminating flat inside left `M` diagonal, L/R asymmetry (`29.06` mean RGB diff/px), zero knockout buffer where Mars meets `M` vertex. Calls a pointed heater shield a `"shield-coin emblem"`.
-- **To reach 8/10+:** Rebuild as clean geometric SVG on exact passing hexes, remove slash/blobs, fix orbit wrap & knockout buffer, add simplified 16/32px favicon glyph, light/dark/monochrome variants, and wordmark lockups.
-
-#### 5. Senior Animator — **`2/10`** *(UI/UX Thread)*
-- **Strengths:** Signature concept (light crossing Mars→Earth arc, closing sun-ring).
-- **Flaws:** Six 1-line blurbs. Zero duration tokens (only vague `"under 300 ms"`), zero easing/spring physics, zero time-scale mapping (44 min / 14 days → animation?), zero loading/error/`RETRYING`/`409`/`DEAD_LETTER`/ATM/reversal motion, zero prototypes. **Perf contradiction:** claims `"transform/opacity only"` while prescribing color shift (`"Teal turns amber"`), backdrop blur (`"frost overlay"`), and stroke/clip-path closing ring. No per-moment `prefers-reduced-motion` table.
-- **To reach 8/10+:** Motion token spec, per-state transition table, GPU-only recipes, reduced-motion fallback matrix, interactive prototype.
-
-#### B1. Bonus — Human Factors, Accessibility & i18n — Raw `3` → Calibrated **`2/10`** *(Ticker fixed; visuals → UI/UX Thread)*
-- **Verified WCAG 2.1 contrast ratios:**
-  - **On Space Navy `#0B1026`:** `mars-rust #C1440E` **`3.67:1`** (AA-lg only); **`alert-red #D64545` `4.30:1` (FAIL normal error text)**; `olympus-orange` `5.32:1` (AA); `phobos-teal` `8.68:1` (AAA); `deimos-amber` `9.17:1` (AAA); `regolith-sand` `11.25:1` (AAA); `paper` `17.03:1` (AAA).
-  - **On Paper `#F7F3EE`:** **Every status fails AA text** — `phobos-teal` **`1.96:1`**, `deimos-amber` **`1.86:1`**, `regolith-sand` **`1.51:1`**, `olympus-orange` **`3.20:1`**, `alert-red` **`3.96:1`**, logo rust `#C74603` **`4.41:1`**; `mars-rust` `4.64:1`; `ink` `15.44:1`.
-  - **On Regolith Sand `#D9C5B0`:** `teal` **`1.30:1`**, `amber` **`1.23:1`**, `paper` **`1.51:1`**, `white` **`1.67:1`**, `orange` **`2.12:1`**, `red` **`2.62:1`**, `rust` **`3.06:1`** — only `space-navy` (`11.25:1`) and `ink` (`10.21:1`) pass.
-  - **CTAs:** `#FFFFFF` on `#C1440E` = `5.12:1` (AA); `#FFFFFF`/`#F7F3EE` on `#E65C2E` = **`3.54:1` / `3.20:1` (FAIL)**.
-- **CVD simulation (Viénot 1999):** Teal→Amber blackout shift is **isoluminant (`1.06:1`)** (deut `1.21:1`, prot `1.19:1`, trit `1.03:1`); Rust vs Alert Red collapses across all vision types (Oklab ΔE `0.046–0.064`). Zero redundant icon/shape/text encoding.
-- **Currency glyph & i18n:** Baseline `ARS`/`₳` collided with Argentine Peso/Austral/Cardano (`U+20B3` announced as `"austral sign"` by screen readers; `Space Grotesk` coverage unverified). UK/US English mix (`colour`/`DRIVER_LICENCE` vs `cents`/`USD`), zero RTL/`Intl`, zero EVA/gloved touch targets (`≥56px`), decorative dust particles & frost blur hurt dusty-visor readability.
+#### 2–5 & B1. UI / UX / Art / Motion / Visual A11y *(Removed — Backend-Only Repository)*
+- All frontend UI code, brand assets, and design specs were removed when the repository was scoped to backend-only. The baseline `ARS`/`₳` currency-code and screen-reader collision was resolved by adopting ASCII-safe non-ISO 4217 ticker **`MRS`** across schemas, APIs, and docs ([ADR-001](adr/ADR-001-currency-mrs.md)).
 
 ---
 
@@ -121,7 +91,7 @@
 
 ---
 
-### C. Architecture, Backend, Frontend, DB & Data
+### C. Architecture, Backend, DB & Data
 
 #### 9. Senior Architect — **`4/10`**
 - **Baseline flaws:** Phantom module boundaries (no package tree for ArchUnit); concurrency contradiction (ordered row locks vs optimistic `version`, locking only `from`/`to` and omitting hot system rows); uncoordinated dual async tables (`outbox_events` vs `earth_settlements`, no leases/max attempts); single schema despite claiming 2-planet ACID DBs; shallow CAP framing; 7 missing ADRs; double-nested `docs/docs/decisions.md`.
@@ -135,9 +105,8 @@
 - Zero webhooks, ISO 20022 mapping, batch payroll API, versioning/`Sunset` policy, or sandbox/time-warp API.
 - **Fixed in v2 (spec):** Documented webhook event catalog + Ed25519 delivery signatures, ISO 20022 mapping (`pacs.008`, `pacs.002`, `camt.053`, `pain.001`), batch payroll contract design, `Sunset`/`Deprecation` versioning policy, and `/sandbox/*` time-warp spec in `PRODUCT_DESIGN.md` & `OPERATIONS_AND_ECONOMICS.md`.
 
-#### 11. Frontend Developer — **`2/10`** *(API unblocked; FE build → UI/UX Thread & P3)*
-- Zero React/TS code, broken OpenAPI codegen (73% untyped), zero offline-first/IndexedDB/persisted-idempotency spec, zero optimistic vs authoritative rules, zero RTT clock calibration, zero kiosk wipe/security spec, zero TanStack Query/SSE/polling spec.
-- **Partially unblocked:** `openapi.yaml` is now 100% typed for codegen (`operationId`, `required`, schemas). Frontend implementation & visual spec remain deferred to the UI/UX thread / P3.
+#### 11. Frontend Developer — **`2/10`** *(Removed — Backend-Only Repository)*
+- At baseline, OpenAPI was 73% untyped and no frontend existed. `openapi.yaml` is now fully typed for any external API client, and the repository is backend-only (no frontend is maintained here).
 
 #### 12. DB Designer (`schema.sql`) — **`3/10`**
 - **Baseline fatal PG16 errors:** Missing `citext` extension (`S:5,10`); forward FKs `offline_quotas.card_id`/`atm_withdrawals.card_id -> cards(id)` (`S:128,137` before `S:162`).
@@ -206,7 +175,7 @@
 2. **Open-Source / IP & Supply-Chain Hygiene** — `LICENSE` added; SBOM, signed releases & trademark clearance noted for Phase 0+.
 3. **Habitat Energy / Datacenter Power Budget** — dust-storm solar drop powering Mars nodes (noted in `OPERATIONS_AND_ECONOMICS.md`).
 4. **Org BCP Tabletop** — key-person loss / solar-flare multi-node loss (noted in `OPERATIONS_AND_ECONOMICS.md`).
-5. **Deep Multi-Agency Localization** — ESA/CNSA/ISRO/JAXA multi-script KYC names & calendars (deferred to UI/UX + Phase 2).
+5. **Deep Multi-Agency Localization** — ESA/CNSA/ISRO/JAXA multi-script KYC names & calendars (deferred to Phase 2).
 
 ---
 
@@ -222,37 +191,11 @@
 
 ## 6. Inter-Auditor Notes
 - **Debit vs. Credit sign convention:** DB Designer (#15) initially praised the baseline `Σcredits − Σdebits` formula; Security/CFO (#13) and Banker (#16) caught that it breaks debit-normal asset accounts. **Resolved in v2** via explicit `normal_side` (`DEBIT`/`CREDIT`) per account class.
-- **Build-vs-Cut audience split:** Hiring Manager optimizes for a tight backend vertical slice; Design/UI optimizes for complete Figma/motion artifacts. Keep the UI/UX thread separate and scope visual build to match your target role.
+- **Build-vs-Cut scope decision:** The repository focuses on a complete, observable backend vertical slice (no frontend UI).
 - **Drift-to-mid-afternoon math:** `39.59 min/sol` → `12:00` noon in **`18.19 sols`**, `15:00` mid-afternoon in **`22.73 sols`**, full `24h` wrap in **`36.38 sols`**.
 
 ---
 
-<a id="uiux-handoff"></a>
-## 7. Dedicated UI/UX Handoff (Copy Into Your Separate UI/UX Thread)
+## 7. Backend-Only Scope Note
 
-Everything below was **intentionally NOT modified** in this pass (except replacing the colliding currency ticker `ARS`/`₳` with **`MRS`** in backend/data/product specs — visual glyph design is open for you!):
-
-1. **Product Designer (`4/10` remaining):**
-   - Run lightweight JTBD interviews / persona validation (especially Earth-family senders).
-   - Design end-to-end service blueprints across Mars colony, Earth family, and Ops desks.
-   - Define visual glyph/symbol for **`MRS`** (ASCII fallback `MRS 150.00` must always work on receipts, screen readers, and PDFs; avoid `₳` `U+20B3`).
-2. **UI Perspective (`2/10`):**
-   - Create semantic dark & light theme tokens (`--bg-surface`, `--text-primary/secondary`, `--status-*`, `--border`, `--focus-ring`).
-   - Resolve `#C1440E` decorative-vs-CTA contradiction and stop placing status/accent/light text on Regolith Sand `#D9C5B0`.
-   - Define type scale (incl. `font-variant-numeric: tabular-nums`), spacing/radius/elevation scales, breakpoints, icon library, Recharts data-viz spec, and interactive states (`hover`/`focus-visible`/`disabled`/`loading`/`error`).
-   - Produce responsive mocks for: Colonist Dashboard, Earth-Family Send & Quote Preview, Parcel-Style Journey Arc, Blackout Banner, Ops Queue/Recon Console, and Public `/status` (plus Phase-2 Outpost ATM).
-3. **UX Perspective (`4/10`):**
-   - Design missing flows: empty, loading, degraded, blackout, KYC reject/retry, `DEAD_LETTER` remediation, `RETRYING`, pre-dispatch cancel/undo window, Confirmation of Payee, dual-clock progressive disclosure (primary clock per persona!).
-   - Use the now-fixed `POST /transfers/quote` endpoint for the pre-confirm honesty modal (fees, FX `GBP→USD→MRS`, cut-off rollover, conjunction warning).
-   - Plan frontend offline-first state machine, RTT-calibrated `/time/now` clock sync, shared-kiosk auto-lock/cache-wipe, and TanStack Query / SSE / polling invalidation.
-4. **Art Designer — `docs/branding/logo.png` (`4/10`):**
-   - Recreate as a clean vector **SVG** (crop 56% wasted padding, eliminate `0.30%` alpha noise, remove diagonal black slash & cow-print craters, fix broken teal orbit terminating into `M`, balance L/R asymmetry, add Mars–`M` knockout buffer, align colors to passing palette hexes).
-   - Create a simplified **16px/32px favicon glyph** (drop fluting/craters, thicken rim), light/dark/monochrome variants, and horizontal/stacked wordmark lockups.
-5. **Senior Animator (`2/10`):**
-   - Define duration scale, easing/spring curves, and time-scale mapping (how 8–44 min light time & 14-sol blackout read visually).
-   - Fix perf contradiction (replace paint/color/backdrop-blur animations with GPU-composited `transform`/`opacity` or explicitly document exceptions).
-   - Add loading/error/`RETRYING`/`409`/`DEAD_LETTER` motion, ticking-clock fatigue mitigation, and a per-moment `prefers-reduced-motion` fallback matrix + 1 prototype.
-6. **Human Factors, Accessibility & i18n (`2/10`):**
-   - Fix **all** failing WCAG 2.1 contrast pairs listed in §3.B1 above (especially **every** status token on Paper `#F7F3EE` and Regolith Sand `#D9C5B0`, `alert-red` `#D64545` on navy `4.30:1`, and `#E65C2E` CTA text `3.54:1`/`3.20:1`).
-   - Fix isoluminant teal→amber (`1.06:1`) and rust-vs-red CVD collapse (`ΔE 0.046–0.064`); pair **every** state with distinct icon + shape + text label (WCAG 1.4.1).
-   - Verify self-hosted `.woff2` glyphs (incl. PDF export), `aria-live` policies (`off` on ticking clocks, `polite` on state transitions), UK/US copy consistency, `Intl` formatting, RTL plan, and optional Outpost Harsh-Environment profile (`≥56px` gloved targets, glare/dust contrast mode, zero blur/particle clutter, low-bandwidth fallback).
+The original UI/UX handoff checklist was removed along with all frontend code and design files. Interactive API exploration is provided directly by Swagger UI (`/swagger-ui.html`) and OpenAPI 3 (`/v3/api-docs`).

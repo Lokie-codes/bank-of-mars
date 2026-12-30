@@ -58,7 +58,13 @@ public class TraceIdFilter extends OncePerRequestFilter {
                 request.getHeader(TRACE_ID_HEADER)
         );
         String previousTraceId = MDC.get(TraceContext.TRACE_ID_MDC_KEY);
+        String previousSpanId = MDC.get("spanId");
+        String spanId = extractSpanIdFromTraceparent(request.getHeader(TRACEPARENT_HEADER));
+        if (spanId == null) {
+            spanId = generateSpanId();
+        }
         TraceContext.setTraceId(traceId);
+        MDC.put("spanId", spanId);
         response.setHeader(TRACE_ID_HEADER, traceId);
         try {
             filterChain.doFilter(request, response);
@@ -67,6 +73,11 @@ public class TraceIdFilter extends OncePerRequestFilter {
                 TraceContext.clearTraceId();
             } else {
                 TraceContext.setTraceId(previousTraceId);
+            }
+            if (previousSpanId == null) {
+                MDC.remove("spanId");
+            } else {
+                MDC.put("spanId", previousSpanId);
             }
         }
     }
@@ -119,5 +130,23 @@ public class TraceIdFilter extends OncePerRequestFilter {
         byte[] bytes = new byte[16];
         ThreadLocalRandom.current().nextBytes(bytes);
         return LOWER_HEX.formatHex(bytes);
+    }
+
+    private static String generateSpanId() {
+        byte[] bytes = new byte[8];
+        ThreadLocalRandom.current().nextBytes(bytes);
+        return LOWER_HEX.formatHex(bytes);
+    }
+
+    private static String extractSpanIdFromTraceparent(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        Matcher matcher = TRACEPARENT_PATTERN.matcher(raw.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+        String parentId = matcher.group(3);
+        return ALL_ZERO_PARENT_ID.equals(parentId) ? null : parentId;
     }
 }

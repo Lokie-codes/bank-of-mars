@@ -1,10 +1,13 @@
 package com.bankofmars.compliance.sanctions;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -20,11 +23,18 @@ public class SanctionsScreeningService {
     public enum Result { CLEAR, POTENTIAL_HIT, CONFIRMED_HIT }
 
     private final JdbcClient jdbc;
+    private final MeterRegistry meterRegistry;
     private volatile String listVersion = "OFAC-UK-EU-2026-12-24";
     private final Set<String> blockedTargets = ConcurrentHashMap.newKeySet();
 
     public SanctionsScreeningService(JdbcClient jdbc) {
+        this(jdbc, null);
+    }
+
+    @Autowired
+    public SanctionsScreeningService(JdbcClient jdbc, MeterRegistry meterRegistry) {
         this.jdbc = jdbc;
+        this.meterRegistry = meterRegistry;
     }
 
     public Result screenAndRecord(UUID transferId, UUID userId, String targetRef, Phase phase, Instant now) {
@@ -41,6 +51,14 @@ public class SanctionsScreeningService {
                 .param("res", result.name())
                 .param("now", Timestamp.from(now))
                 .update();
+
+        if (meterRegistry != null) {
+            Counter.builder("bom.sanctions.hits.total")
+                    .tag("phase", phase.name())
+                    .tag("result", result.name())
+                    .register(meterRegistry)
+                    .increment();
+        }
 
         if (result != Result.CLEAR) {
             jdbc.sql("""

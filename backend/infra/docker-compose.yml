@@ -102,6 +102,28 @@ services:
     ports:
       - "9090:9090"
 
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: bom-loki
+    command: ["-config.file=/etc/loki/loki-config.yaml"]
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+
+  promtail:
+    image: grafana/promtail:3.3.2
+    container_name: bom-promtail
+    command: ["-config.file=/etc/promtail/promtail-config.yaml"]
+    volumes:
+      - ./promtail/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "9080:9080"
+    depends_on:
+      - loki
+
   grafana:
     image: grafana/grafana:11.4.0
     container_name: bom-grafana
@@ -109,6 +131,7 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
@@ -118,12 +141,15 @@ services:
     depends_on:
       - prometheus
       - tempo
+      - loki
 
   earth-app:
     build:
       context: ../..
       dockerfile: backend/infra/docker/earth-correspondent.Dockerfile
     container_name: bom-earth-app
+    labels:
+      bom.env: ${BOM_ENV:-local}
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       EARTH_DB_URL: jdbc:postgresql://earth-pg:5432/earth_correspondent
@@ -132,6 +158,11 @@ services:
       EARTH_DB_OWNER_USER: ${EARTH_DB_OWNER_USER:-postgres}
       EARTH_DB_OWNER_PASSWORD: ${EARTH_DB_OWNER_PASSWORD:-earth_owner_dev}
       MARS_BASE_URL: http://mars-app:8080
+      # Fail-closed by default in application.yml. Pass EARTH_TRUSTED_MARS_KEY_ID +
+      # EARTH_TRUSTED_MARS_PUBLIC_KEY_B64 with MARS_WIRE_PRIVATE_KEY_B64 to enable strict live PKI.
+      EARTH_REQUIRE_KNOWN_KEY: ${EARTH_REQUIRE_KNOWN_KEY:-false}
+      EARTH_TRUSTED_MARS_KEY_ID: ${EARTH_TRUSTED_MARS_KEY_ID:-}
+      EARTH_TRUSTED_MARS_PUBLIC_KEY_B64: ${EARTH_TRUSTED_MARS_PUBLIC_KEY_B64:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8081:8081"
@@ -149,6 +180,8 @@ services:
       context: ../..
       dockerfile: backend/infra/docker/mars-core.Dockerfile
     container_name: bom-mars-app
+    labels:
+      bom.env: ${BOM_ENV:-local}
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       MARS_DB_URL: jdbc:postgresql://mars-pg:5432/bank_of_mars
@@ -159,6 +192,11 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       EARTH_BASE_URL: http://earth-app:8081
+      MARS_WIRE_REQUIRE_KNOWN_KEY: ${MARS_WIRE_REQUIRE_KNOWN_KEY:-true}
+      MARS_WIRE_KEY_ID: ${MARS_WIRE_KEY_ID:-mars-ed25519-2026-q4}
+      MARS_WIRE_PRIVATE_KEY_B64: ${MARS_WIRE_PRIVATE_KEY_B64:-}
+      MARS_WIRE_PUBLIC_KEY_B64: ${MARS_WIRE_PUBLIC_KEY_B64:-}
+      BOM_CORS_ALLOWED_ORIGINS: ${BOM_CORS_ALLOWED_ORIGINS:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "${MARS_APP_HOST_PORT:-18080}:8080"
@@ -179,5 +217,6 @@ volumes:
   mars-pg-data:
   earth-pg-data:
   tempo-data:
+  loki-data:
   prometheus-data:
   grafana-data:

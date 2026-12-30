@@ -1,13 +1,15 @@
-# Bank of Mars API Contract Freeze — v1 Backend (`2.0.0-design`)
+# Bank of Mars API Contract Freeze — Historical v1 Baseline (`2.0.0-design`)
 
-- **Status:** **FROZEN** for v1 backend implementation (Wave 1+)
+> **Historical Baseline Notice:** This document records the frozen **`2.0.0-design`** pre-implementation contract (31 operations across 28 paths) as of `2026-12-25`. The active canonical specification has since evolved additively to **[`docs/api/openapi.yaml`](openapi.yaml) (`2.2.0`, 49 paths / 53 operations)** covering Analytics, Logs/Audit, KeyRing PKI, DLQ, live Reconciliation, and Internal Wire endpoints.
+
+- **Status:** **Historical Baseline** (superseded additively by `openapi.yaml` `2.2.0`)
 - **Freeze Date:** `2026-12-25`
 - **Canonical Specification:** [`docs/api/openapi.yaml`](openapi.yaml) (`openapi: 3.0.3`, `info.version: 2.0.0-design`)
 - **Lint Ruleset:** [`.spectral.yaml`](../../.spectral.yaml)
 - **Spectral Status:** **PASS** — `0` errors, `0` warnings, `0` infos, `0` hints (exit code `0`)
 - **Spec Edits Required:** None (`docs/api/openapi.yaml` passed unmodified)
 
-> **Operation Count Note:** The W0-02 brief referred to "27 operations", but the frozen [`docs/api/openapi.yaml`](openapi.yaml) (`2.0.0-design`) — and the matching `BankOfMarsApiClient` interface in [`web/src/types/banking.ts`](../../web/src/types/banking.ts) — actually define **31 operations across 28 paths** (`8` unauthenticated, `23` `bearerAuth`-protected, `6` requiring `Idempotency-Key`). All 31 operations are frozen and tabulated below.
+> **Operation Count Note:** The W0-02 brief referred to "27 operations", but the frozen [`docs/api/openapi.yaml`](openapi.yaml) (`2.0.0-design`) defines **31 operations across 28 paths** (`8` unauthenticated, `23` `bearerAuth`-protected, `6` requiring `Idempotency-Key`). All 31 operations are frozen and tabulated below.
 
 ---
 
@@ -69,11 +71,11 @@ All v1 backend implementations MUST uphold these invariants without modifying `d
 
 ## 3. Decision Record — Deferred `@proposed` Extensions (`v2.1`)
 
-The frontend types file [`web/src/types/banking.ts`](../../web/src/types/banking.ts) (`L438-L532`) records proposed UI/UX contract extensions citing `docs/design/OPENAPI_UI_FEEDBACK.md` (note: that markdown file is not present in `docs/`, so `web/src/types/banking.ts` is the authoritative record for these items).
+The proposals below were captured during contract freeze review as optional additive enhancements.
 
-**Blanket Freeze Decision:** All `@proposed` extensions are **DEFERRED** from v1 (`2.0.0-design`) to **`v2.1` as backward-compatible additive changes**. v1 backend subagents MUST NOT implement or rely on them, preventing contract drift during Wave 1+ execution. Frontend code may reference the `Proposed*` TypeScript types with graceful fallback rendering until `v2.1` ships.
+**Blanket Freeze Decision:** All `@proposed` extensions are **DEFERRED** from v1 (`2.0.0-design`) to **`v2.1` as backward-compatible additive changes**. v1 backend implementations MUST NOT rely on them, preventing contract drift during Wave 1+ execution.
 
-| # | Proposed Symbol(s) (`web/src/types/banking.ts`) | Target Endpoint / Schema | Origin Priority | Decision | Backward-Compatibility & v2.1 Implementation Notes |
+| # | Proposed Symbol(s) | Target Endpoint / Schema | Origin Priority | Decision | Backward-Compatibility & v2.1 Implementation Notes |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | `PayeeMatchStatus`, `ProposedRecipientVerifyRequest`, `ProposedRecipientVerifyResponse` | New `POST /recipients/verify` | P0 | **Defer to `v2.1`** | Purely additive new endpoint (Confirmation of Payee). Must ship with strict rate limiting, auth scoping, and anti-enumeration controls (similar to `/auth/register`) so account numbers/names cannot be scraped. |
 | 2 | `CancelReasonCode`, `ProposedCancelTransferRequest` | `POST /transfers/{id}/cancel` (`ReasonRequest`) | P1 | **Defer to `v2.1`** | Make `reasonCode` optional/additive in `v2.1`. **Compatibility guardrail:** keep `reason` accepted (and preserve `10–500` char audit text for OPS/maker-checker paths); relaxing `reason` to conditional-on-`OTHER` globally would break `v2.0.0-design` audit expectations unless scoped carefully. |

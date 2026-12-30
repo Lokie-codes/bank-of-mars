@@ -1,42 +1,210 @@
 groups:
-  - name: bank_of_mars_slo_alerts
+  - name: bank_of_mars_financial_integrity
     rules:
-      - alert: MarsM2MLatencyFastBurn
-        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",status=~"2.."}[5m]))) > 0.300
+      - alert: LedgerImbalanceDetected
+        expr: bom_ledger_imbalance_minor != 0
+        for: 30s
+        labels:
+          severity: critical
+          team: treasury-ledger
+        annotations:
+          summary: "Sev-1: Double-entry ledger imbalance detected ({{ $value }} minor units)"
+          description: "Sum of all posted debits and credits is non-zero. Halt outbound settlement and trigger emergency audit immediately."
+          runbook_url: "https://bankofmars.local/runbooks/ledger-imbalance"
+
+      - alert: ReconciliationBreakDetected
+        expr: sum(bom_reconciliation_unreconciled_suspense_minor) != 0
+        for: 1m
+        labels:
+          severity: critical
+          team: settlement-ops
+        annotations:
+          summary: "Sev-1: Bilateral reconciliation break detected (unreconciled_suspense={{ $value }} minor)"
+          description: "Mars <-> Earth correspondent reconciliation reported non-zero unreconciled suspense balance for >1m."
+          runbook_url: "https://bankofmars.local/runbooks/recon-break"
+
+      - alert: ReconciliationOpenBreaks
+        expr: sum(bom_reconciliation_open_breaks) > 0
+        for: 5m
+        labels:
+          severity: warning
+          team: settlement-ops
+        annotations:
+          summary: "Open bilateral reconciliation breaks detected (count={{ $value }})"
+          description: "One or more reconciliation breaks remain open across Mars <-> Earth ledgers. Review /api/v1/admin/reconciliation/latest."
+
+  - name: bank_of_mars_settlement_ops
+    rules:
+      - alert: DeadLetterQueueNonEmpty
+        expr: sum(bom_settlement_queue_depth{state="DEAD_LETTER"}) > 0
+        for: 5m
+        labels:
+          severity: critical
+          team: settlement-ops
+        annotations:
+          summary: "DEAD_LETTER settlement rows require four-eyes Ops triage (count={{ $value }})"
+          description: "One or more interplanetary settlements exhausted retries and landed in DEAD_LETTER state."
+
+      - alert: DeadLetterQueueGrowing
+        expr: delta(bom_settlement_queue_depth{state="DEAD_LETTER"}[15m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          team: settlement-ops
+        annotations:
+          summary: "DEAD_LETTER queue grew by {{ $value }} items in the last 15m"
+          description: "Inspect poison-pill errors, Ed25519 signature status, and Earth correspondent health in the Logs & Audit dashboard."
+
+      - alert: SettlementSlaBreach
+        expr: histogram_quantile(0.95, sum by (le) (rate(bom_settlement_leg_duration_seconds_bucket[15m]))) > 1800
+        for: 10m
+        labels:
+          severity: critical
+          team: settlement-ops
+        annotations:
+          summary: "Interplanetary settlement leg p95 duration breached 1800s SLA (current={{ $value | humanizeDuration }})"
+          description: "95th percentile Mars <-> Earth settlement leg duration exceeded 30 minutes over the trailing 15m window."
+
+      - alert: EarthLinkDown
+        expr: bom_earth_link_up == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: dsn-comms
+        annotations:
+          summary: "Mars <-> Earth Deep Space Network link is DOWN / MORATORIUM"
+          description: "Earth correspondent link health gauge is reporting 0 (MORATORIUM or DEGRADED)."
+
+      - alert: ConjunctionBlackoutBacklogHigh
+        expr: bom_earth_link_up == 0 and sum(bom_settlement_queue_depth{state="QUEUED_FOR_EARTH"}) > 500
         for: 10m
         labels:
           severity: warning
+          team: settlement-ops
         annotations:
-          summary: "Internal M2M p95 latency exceeded 300ms for 10m (SLO < 200ms)"
+          summary: "Conjunction blackout backlog exceeded 500 queued transfers ({{ $value }})"
+          description: "Outbound Earth settlements are accumulating while the Mars <-> Earth link is degraded or in solar conjunction moratorium."
+
+      - alert: SettlementQueueDepthHigh
+        expr: sum(bom_settlement_queue_depth{state=~"QUEUED_FOR_EARTH|RETRYING|IN_TRANSIT"}) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          team: settlement-ops
+        annotations:
+          summary: "Active settlement queue depth above 1,000 ({{ $value }})"
+          description: "Queue backlog is elevated; check worker health, drain rate, and Earth correspondent latency."
+
+      - alert: OutboxBacklogHigh
+        expr: bom_outbox_unpublished_total > 100
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Transactional outbox backlog exceeded 100 unpublished events ({{ $value }})"
+          description: "Check notification/outbox publisher health and database connectivity."
+
+  - name: bank_of_mars_api_and_infra
+    rules:
+      - alert: MarsM2MLatencyFastBurn
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application="bank-of-mars-core",uri="/api/v1/transfers",status=~"2.."}[5m]))) > 0.300
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Internal M2M p95 latency exceeded 300ms for 10m (SLO < 200ms, current={{ $value | humanizeDuration }})"
+          description: "Check HikariCP pool pressure, PostgreSQL slow queries, and GC pauses in Tempo traces."
 
       - alert: MarsApiAvailabilityFastBurn
         expr: (sum(rate(http_server_requests_seconds_count{application="bank-of-mars-core",status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{application="bank-of-mars-core"}[5m])), 1e-9)) > 0.0072
         for: 1h
         labels:
           severity: critical
+          team: platform
         annotations:
           summary: "Mars core API error budget burning >14.4x over 1h (99.95% SLO)"
+          description: "5xx error ratio has remained above 0.72% for 1 hour."
 
-      - alert: ReconciliationBreakDetected
-        expr: bom_reconciliation_unreconciled_suspense_minor != 0
-        for: 1m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Sev-1: Bilateral reconciliation break detected (unreconciled_suspense != 0)"
-
-      - alert: DeadLetterQueueNonEmpty
-        expr: bom_settlement_queue_depth{state="DEAD_LETTER"} > 0
-        for: 5m
-        labels:
-          severity: critical
-        annotations:
-          summary: "DEAD_LETTER settlement rows require four-eyes Ops triage"
-
-      - alert: HikariPoolSaturated
-        expr: (hikaricp_connections_active{pool="mars-core"} / clamp_min(hikaricp_connections_max{pool="mars-core"}, 1)) > 0.85
+      - alert: Elevated5xxErrorRate
+        expr: (sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / clamp_min(sum by (application) (rate(http_server_requests_seconds_count[5m])), 1e-9)) > 0.02
         for: 5m
         labels:
           severity: warning
+          team: platform
         annotations:
-          summary: "Mars core HikariCP pool utilization above 85%"
+          summary: "Elevated 5xx error rate on {{ $labels.application }} ({{ $value | humanizePercentage }})"
+          description: "More than 2% of HTTP requests returned 5xx over the last 5 minutes. Inspect Loki error stream for traceIds."
+
+      - alert: HikariPoolSaturated
+        expr: (hikaricp_connections_active / clamp_min(hikaricp_connections_max, 1)) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "HikariCP pool {{ $labels.pool }} utilization above 85% ({{ $value | humanizePercentage }})"
+          description: "Database connection pool is approaching saturation. Review slow transactions or increase pool capacity."
+
+      - alert: HikariPoolExhausted
+        expr: hikaricp_connections_pending > 5 and (hikaricp_connections_active / clamp_min(hikaricp_connections_max, 1)) >= 0.95
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "HikariCP pool {{ $labels.pool }} exhausted ({{ $value }} pending waiters)"
+          description: "Application threads are blocked waiting for database connections; timeouts and 5xx spikes are imminent."
+
+      - alert: ServiceTargetDown
+        expr: up{job=~"mars-core|earth-correspondent|loki|tempo"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Scrape target {{ $labels.job }} ({{ $labels.instance }}) is DOWN"
+          description: "Prometheus failed to scrape {{ $labels.job }} for over 2 minutes."
+
+  - name: bank_of_mars_security_and_logs
+    rules:
+      - alert: AuthBruteForceSpike
+        expr: sum(rate(bom_auth_events_total{event="login_failure"}[5m])) * 60 > 30
+        for: 3m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "Elevated login failure rate ({{ $value | printf \"%.0f\" }}/min)"
+          description: "Possible credential-stuffing or brute-force attack against /api/v1/auth/login. Review Logs & Audit dashboard."
+
+      - alert: RefreshTokenReuseDetected
+        expr: sum(increase(bom_auth_events_total{event="token_reuse"}[5m])) > 0
+        for: 0s
+        labels:
+          severity: critical
+          team: security
+        annotations:
+          summary: "Refresh token reuse detected ({{ $value }} events in 5m)"
+          description: "Potential session hijacking or token replay attack detected. Investigate affected user/trace in Loki and audit_events."
+
+      - alert: RateLimitSpike
+        expr: sum(rate(bom_rate_limit_hits_total[5m])) * 60 > 120
+        for: 5m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "Rate limiter triggered >120 times/min ({{ $value | printf \"%.0f\" }}/min)"
+          description: "Clients are hitting Redis rate limits frequently. Check for abusive traffic or misconfigured retry loops."
+
+      - alert: HighLogErrorRate
+        expr: sum by (application) (rate(logback_events_total{level="error"}[5m])) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High ERROR log rate on {{ $labels.application }} ({{ $value | printf \"%.2f\" }} errors/s)"
+          description: "Application is emitting more than 1 ERROR log event per second. Open Centralized Logs & Audit dashboard in Grafana."

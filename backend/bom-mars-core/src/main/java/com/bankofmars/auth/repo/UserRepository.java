@@ -82,6 +82,16 @@ public class UserRepository {
                 .single());
     }
 
+    public boolean existsByPhone(String phoneE164) {
+        if (phoneE164 == null || phoneE164.isBlank()) {
+            return false;
+        }
+        return Boolean.TRUE.equals(jdbc.sql("SELECT EXISTS (SELECT 1 FROM users WHERE phone_e164 = :phone)")
+                .param("phone", phoneE164)
+                .query(Boolean.class)
+                .single());
+    }
+
     public UUID insertUser(String email, String phoneE164, String passwordHash, String residence,
                            String colonyCode, String earthTimezone, String status, Instant now) {
         UUID id = UUID.randomUUID();

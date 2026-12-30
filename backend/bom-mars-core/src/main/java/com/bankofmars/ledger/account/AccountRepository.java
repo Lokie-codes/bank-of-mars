@@ -24,7 +24,8 @@ public class AccountRepository {
             String status,
             boolean allowNegative,
             long balanceMinor,
-            long version
+            long version,
+            Instant createdAt
     ) {}
 
     public record FundingInstrumentRecord(
@@ -46,7 +47,7 @@ public class AccountRepository {
     public Optional<AccountRecord> findById(UUID id) {
         return jdbc.sql("""
                         SELECT id, user_id, account_number, type, account_class, normal_side,
-                               currency, status, allow_negative, balance_minor, version
+                               currency, status, allow_negative, balance_minor, version, created_at
                         FROM accounts
                         WHERE id = :id
                         """)
@@ -56,9 +57,30 @@ public class AccountRepository {
     }
 
     public List<AccountRecord> findByUserId(UUID userId, int limit) {
+        return findByUserId(userId, null, null, limit);
+    }
+
+    public List<AccountRecord> findByUserId(UUID userId, Instant afterCreatedAt, UUID afterId, int limit) {
+        if (afterCreatedAt != null && afterId != null) {
+            return jdbc.sql("""
+                            SELECT id, user_id, account_number, type, account_class, normal_side,
+                                   currency, status, allow_negative, balance_minor, version, created_at
+                            FROM accounts
+                            WHERE user_id = :uid
+                              AND (created_at, id) > (:afterTs, :afterId)
+                            ORDER BY created_at ASC, id ASC
+                            LIMIT :limit
+                            """)
+                    .param("uid", userId)
+                    .param("afterTs", Timestamp.from(afterCreatedAt))
+                    .param("afterId", afterId)
+                    .param("limit", limit)
+                    .query(AccountRepository::mapAccount)
+                    .list();
+        }
         return jdbc.sql("""
                         SELECT id, user_id, account_number, type, account_class, normal_side,
-                               currency, status, allow_negative, balance_minor, version
+                               currency, status, allow_negative, balance_minor, version, created_at
                         FROM accounts
                         WHERE user_id = :uid
                         ORDER BY created_at ASC, id ASC
@@ -161,6 +183,7 @@ public class AccountRepository {
                 rs.getString("status"),
                 rs.getBoolean("allow_negative"),
                 rs.getLong("balance_minor"),
-                rs.getLong("version"));
+                rs.getLong("version"),
+                rs.getTimestamp("created_at").toInstant());
     }
 }

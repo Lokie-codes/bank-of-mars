@@ -2,11 +2,13 @@ package com.bankofmars.auth.ratelimit;
 
 import com.bankofmars.config.BomProperties;
 import com.bankofmars.shared.error.DomainException;
-import com.bankofmars.shared.error.ErrorCode;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -25,11 +27,19 @@ public class RedisRateLimiter {
     private final StringRedisTemplate redis;
     private final BomProperties.AuthProperties authProps;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
     public RedisRateLimiter(StringRedisTemplate redis, BomProperties properties, Clock clock) {
+        this(redis, properties, clock, null);
+    }
+
+    @Autowired
+    public RedisRateLimiter(
+            StringRedisTemplate redis, BomProperties properties, Clock clock, MeterRegistry meterRegistry) {
         this.redis = redis;
         this.authProps = properties.auth();
         this.clock = clock;
+        this.meterRegistry = meterRegistry;
     }
 
     public long checkOrThrow(String bucket, String subjectKey, int limitPerMinute) {
@@ -44,6 +54,12 @@ public class RedisRateLimiter {
             long current = count == null ? 1L : count;
             long remaining = Math.max(0L, limitPerMinute - current);
             if (current > limitPerMinute) {
+                if (meterRegistry != null) {
+                    Counter.builder("bom.rate.limit.hits.total")
+                            .tag("bucket", bucket)
+                            .register(meterRegistry)
+                            .increment();
+                }
                 throw DomainException.rateLimited("Rate limit exceeded", retryAfter);
             }
             return remaining;

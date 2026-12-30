@@ -7,6 +7,8 @@ management:
       show-details: always
 
 bom:
+  demo:
+    seed-enabled: true
   auth:
     fail-closed-rate-limit: true
     auth-rate-limit-per-minute: 300

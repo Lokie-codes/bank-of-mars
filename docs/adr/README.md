@@ -1,6 +1,6 @@
 # Architecture Decision Records — Bank of Mars
 
-All records reflect the **v2 design baseline (2026-12-24)**. No application code is implemented yet; decisions will be updated to `Superseded` rather than deleted if implementation realities require changes.
+All records reflect the **v2 architecture baseline (`2026-12-24`)**, now implemented across `bom-wire-contract`, `bom-mars-core`, and `bom-earth-correspondent` (see [IMPLEMENTATION_GUIDE.md](../IMPLEMENTATION_GUIDE.md)). Decisions will be updated to `Superseded` rather than deleted if future changes alter them.
 
 | ID | Title | Status | Primary Concern |
 |---|---|---|---|

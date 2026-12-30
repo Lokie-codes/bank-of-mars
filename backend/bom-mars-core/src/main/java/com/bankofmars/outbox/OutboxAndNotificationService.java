@@ -1,9 +1,6 @@
 package com.bankofmars.outbox;
 
-import com.bankofmars.auth.security.AuthPrincipal;
-import com.bankofmars.auth.security.OwnershipGuard;
 import com.bankofmars.shared.error.DomainException;
-import com.bankofmars.shared.pagination.PageResponse;
 import com.bankofmars.shared.web.TraceContext;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,16 +10,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Domain event outbox (notifications, webhooks, CDC ONLY — never duplicates earth_settlements wire dispatch).
@@ -142,32 +131,58 @@ public class OutboxAndNotificationService {
         }
     }
 
-    @RestController
-    @RequestMapping("/api/v1/notifications")
-    public static class NotificationController {
+    public record OutboxEventDto(
+            UUID id,
+            String aggregateType,
+            UUID aggregateId,
+            String type,
+            int eventVersion,
+            String traceId,
+            String payloadJson,
+            int attempts,
+            Instant nextRetryAt,
+            String lastError,
+            Instant publishedAt,
+            Instant createdAt
+    ) {}
 
-        private final OutboxAndNotificationService service;
-        private final OwnershipGuard ownershipGuard;
-
-        public NotificationController(OutboxAndNotificationService service, OwnershipGuard ownershipGuard) {
-            this.service = service;
-            this.ownershipGuard = ownershipGuard;
+    public List<OutboxEventDto> listOutboxEvents(Boolean published, String type, int limit) {
+        int clamped = Math.max(1, Math.min(200, limit));
+        StringBuilder sql = new StringBuilder("""
+                SELECT id, aggregate_type, aggregate_id, type, event_version, trace_id,
+                       payload::text, attempts, next_retry_at, last_error, published_at, created_at
+                FROM outbox_events
+                WHERE 1=1
+                """);
+        if (Boolean.TRUE.equals(published)) {
+            sql.append(" AND published_at IS NOT NULL");
+        } else if (Boolean.FALSE.equals(published)) {
+            sql.append(" AND published_at IS NULL");
         }
-
-        @GetMapping
-        public PageResponse<NotificationDto> list(
-                @RequestParam(required = false) String cursor,
-                @RequestParam(defaultValue = "50") int limit) {
-            AuthPrincipal principal = ownershipGuard.requireAuthenticated();
-            int clamped = Math.max(1, Math.min(100, limit));
-            return PageResponse.ofLastPage(service.listForUser(principal.userId(), clamped));
+        boolean hasType = type != null && !type.isBlank();
+        if (hasType) {
+            sql.append(" AND type = :type");
         }
-
-        @PostMapping("/{id}/read")
-        @ResponseStatus(HttpStatus.NO_CONTENT)
-        public void markRead(@PathVariable UUID id) {
-            AuthPrincipal principal = ownershipGuard.requireAuthenticated();
-            service.markRead(principal.userId(), id);
+        sql.append(" ORDER BY created_at DESC LIMIT :limit");
+        var spec = jdbc.sql(sql.toString()).param("limit", clamped);
+        if (hasType) {
+            spec = spec.param("type", type.trim());
         }
+        return spec.query((rs, rowNum) -> {
+            Timestamp pub = rs.getTimestamp("published_at");
+            return new OutboxEventDto(
+                    rs.getObject("id", UUID.class),
+                    rs.getString("aggregate_type"),
+                    rs.getObject("aggregate_id", UUID.class),
+                    rs.getString("type"),
+                    rs.getInt("event_version"),
+                    rs.getString("trace_id"),
+                    rs.getString("payload"),
+                    rs.getInt("attempts"),
+                    rs.getTimestamp("next_retry_at").toInstant(),
+                    rs.getString("last_error"),
+                    pub == null ? null : pub.toInstant(),
+                    rs.getTimestamp("created_at").toInstant());
+        }).list();
     }
 }

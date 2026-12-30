@@ -8,20 +8,22 @@ import com.bankofmars.ledger.account.AccountRepository.AccountRecord;
 import com.bankofmars.ledger.account.AccountRepository.FundingInstrumentRecord;
 import com.bankofmars.ledger.posting.JournalPoster;
 import com.bankofmars.ledger.posting.JournalPoster.LedgerEntryView;
+import com.bankofmars.shared.crypto.HashUtils;
 import com.bankofmars.shared.domain.Currency;
 import com.bankofmars.shared.error.DomainException;
 import com.bankofmars.shared.error.ErrorCode;
 import com.bankofmars.shared.pagination.CursorCodec;
+import com.bankofmars.shared.pagination.CursorCodec.CompositeCursor;
 import com.bankofmars.shared.pagination.PageResponse;
+import com.bankofmars.shared.web.PaginationSupport;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
+@Tag(name = "Accounts", description = "Customer MRS accounts, sequence-ordered ledgers, and Earth funding instruments")
 public class AccountController {
 
     public record AccountDto(
@@ -89,19 +92,31 @@ public class AccountController {
     }
 
     @GetMapping("/accounts")
+    @Operation(summary = "List caller accounts", description = "Keyset-paginated list of MRS accounts owned by the authenticated user.")
     public PageResponse<AccountDto> listAccounts(
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "50") int limit) {
         AuthPrincipal principal = ownershipGuard.requireAuthenticated();
-        int clamped = Math.max(1, Math.min(100, limit));
-        List<AccountDto> items = accountRepo.findByUserId(principal.userId(), clamped).stream()
-                .map(AccountController::toDto)
-                .toList();
-        return PageResponse.ofLastPage(items);
+        int clamped = PaginationSupport.clampLimit(limit, 100);
+        CompositeCursor decoded = PaginationSupport.decodeCompositeOrBadRequest(cursor);
+        List<AccountRecord> fetched = accountRepo.findByUserId(
+                principal.userId(),
+                decoded == null ? null : decoded.timestamp(),
+                decoded == null ? null : decoded.id(),
+                clamped + 1);
+        PageResponse<AccountRecord> rawPage = PaginationSupport.slicePage(
+                fetched, clamped, r -> CursorCodec.encodeComposite(r.createdAt(), r.id()));
+        return new PageResponse<>(
+                rawPage.items().stream().map(AccountController::toDto).toList(),
+                rawPage.nextCursor(),
+                rawPage.hasMore());
     }
 
     @PostMapping("/accounts")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Open a new MRS account", description = "Requires ACTIVE KYC status.")
+    @ApiResponse(responseCode = "201", description = "Account opened")
+    @ApiResponse(responseCode = "403", description = "ACTIVE KYC status required")
     public AccountDto openAccount(@Valid @RequestBody OpenAccountRequest req) {
         AuthPrincipal principal = ownershipGuard.requireAuthenticated();
         var user = userRepo.findById(principal.userId())
@@ -118,6 +133,7 @@ public class AccountController {
     }
 
     @GetMapping("/accounts/{id}")
+    @Operation(summary = "Get account details", description = "Accessible to account owner, AUDITOR, or ADMIN.")
     public AccountDto getAccount(@PathVariable UUID id) {
         AccountRecord acct = accountRepo.findById(id)
                 .orElseThrow(() -> DomainException.notFound("Account not found"));
@@ -126,6 +142,7 @@ public class AccountController {
     }
 
     @GetMapping("/accounts/{id}/ledger")
+    @Operation(summary = "Get immutable account ledger entries", description = "Strictly ordered by monotonic sequence (never timestamps).")
     public PageResponse<LedgerEntryView> getAccountLedger(
             @PathVariable UUID id,
             @RequestParam(required = false) String cursor,
@@ -133,16 +150,14 @@ public class AccountController {
         AccountRecord acct = accountRepo.findById(id)
                 .orElseThrow(() -> DomainException.notFound("Account not found"));
         ownershipGuard.requireOwnerOrRoles(acct.userId(), "AUDITOR", "ADMIN");
-        int clamped = Math.max(1, Math.min(100, limit));
-        Long afterSeq = cursor == null || cursor.isBlank() ? null : CursorCodec.decodeSequence(cursor);
+        int clamped = PaginationSupport.clampLimit(limit, 100);
+        Long afterSeq = PaginationSupport.decodeSequenceOrBadRequest(cursor);
         List<LedgerEntryView> fetched = journalPoster.listAccountEntries(id, afterSeq, clamped + 1);
-        boolean hasMore = fetched.size() > clamped;
-        List<LedgerEntryView> page = hasMore ? fetched.subList(0, clamped) : fetched;
-        String nextCursor = hasMore ? CursorCodec.encodeSequence(page.get(page.size() - 1).sequence()) : null;
-        return new PageResponse<>(page, nextCursor, hasMore);
+        return PaginationSupport.slicePage(fetched, clamped, e -> CursorCodec.encodeSequence(e.sequence()));
     }
 
     @GetMapping("/funding-instruments")
+    @Operation(summary = "List linked Earth funding instruments")
     public FundingInstrumentListResponse listFundingInstruments() {
         AuthPrincipal principal = ownershipGuard.requireAuthenticated();
         List<FundingInstrumentDto> items = accountRepo.findFundingInstrumentsByUser(principal.userId()).stream()
@@ -153,9 +168,10 @@ public class AccountController {
 
     @PostMapping("/funding-instruments")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Link an Earth USD/GBP funding instrument", description = "Stores only a SHA-256 hash and masked tail — never raw bank details.")
     public FundingInstrumentDto createFundingInstrument(@Valid @RequestBody CreateFundingInstrumentRequest req) {
         AuthPrincipal principal = ownershipGuard.requireAuthenticated();
-        String hash = sha256(req.externalRefToken());
+        String hash = HashUtils.sha256Hex(req.externalRefToken());
         String tail = req.externalRefToken().length() >= 4
                 ? req.externalRefToken().substring(req.externalRefToken().length() - 4)
                 : req.externalRefToken();
@@ -179,14 +195,5 @@ public class AccountController {
 
     private static FundingInstrumentDto toDto(FundingInstrumentRecord f) {
         return new FundingInstrumentDto(f.id(), f.kind(), f.maskedDisplay(), f.currency().name(), f.status());
-    }
-
-    private static String sha256(String value) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(md.digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
     }
 }

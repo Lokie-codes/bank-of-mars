@@ -1,0 +1,103 @@
+/* Bank of Mars — Obsidian Vault (Dark) & Regolith Parchment (Light) tokens */
+
+:root {
+  color-scheme: light;
+
+  --bom-primary: #9d3e1a;
+  --bom-on-primary: #ffffff;
+  --bom-primary-container: #bd5630;
+  --bom-on-primary-container: #fffbff;
+
+  --bom-secondary: #3e665a;
+  --bom-on-secondary: #ffffff;
+  --bom-secondary-container: #c0ecdc;
+  --bom-on-secondary-container: #26483e;
+
+  --bom-tertiary: #00666b;
+  --bom-on-tertiary: #ffffff;
+  --bom-tertiary-container: #008187;
+  --bom-on-tertiary-container: #f4ffff;
+
+  --bom-error: #ba1a1a;
+  --bom-on-error: #ffffff;
+  --bom-error-container: #ffdad6;
+  --bom-on-error-container: #93000a;
+
+  --bom-success: #6fb39a;
+  --bom-success-text: #2d5c4e;
+  --bom-on-success: #09261c;
+
+  --bom-warning: #e5a952;
+  --bom-warning-text: #7a4b00;
+  --bom-on-warning: #3b2600;
+
+  --bom-background: #fdf8f6;
+  --bom-on-background: #1c1b1a;
+  --bom-surface: #fdf8f6;
+  --bom-surface-dim: #ded9d7;
+  --bom-surface-bright: #fdf8f6;
+  --bom-surface-lowest: #ffffff;
+  --bom-surface-low: #f8f3f0;
+  --bom-surface-container: #f2edeb;
+  --bom-surface-container-high: #ece7e5;
+  --bom-surface-container-highest: #e6e1df;
+  --bom-on-surface: #1c1b1a;
+  --bom-surface-variant: #fadcd3;
+  --bom-on-surface-variant: #56423c;
+  --bom-outline: #8a726a;
+  --bom-outline-variant: #ddc0b7;
+  --bom-inverse-surface: #32302f;
+  --bom-inverse-on-surface: #f5f0ed;
+  --bom-inverse-primary: #ffb59c;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --bom-primary: #ffb59c;
+  --bom-on-primary: #5c1900;
+  --bom-primary-container: #e07148;
+  --bom-on-primary-container: #471100;
+
+  --bom-secondary: #a4d0c1;
+  --bom-on-secondary: #0b372d;
+  --bom-secondary-container: #254e43;
+  --bom-on-secondary-container: #93beaf;
+
+  --bom-tertiary: #64d7de;
+  --bom-on-tertiary: #003739;
+  --bom-tertiary-container: #16a0a7;
+  --bom-on-tertiary-container: #00292b;
+
+  --bom-error: #ffb4ab;
+  --bom-on-error: #690005;
+  --bom-error-container: #93000a;
+  --bom-on-error-container: #ffdad6;
+
+  --bom-success: #6fb39a;
+  --bom-success-text: #6fb39a;
+  --bom-on-success: #09261c;
+
+  --bom-warning: #e5a952;
+  --bom-warning-text: #e5a952;
+  --bom-on-warning: #3b2600;
+
+  --bom-background: #141312;
+  --bom-on-background: #e6e1df;
+  --bom-surface: #141312;
+  --bom-surface-dim: #141312;
+  --bom-surface-bright: #3a3938;
+  --bom-surface-lowest: #0f0e0d;
+  --bom-surface-low: #1c1b1a;
+  --bom-surface-container: #211f1e;
+  --bom-surface-container-high: #2b2a28;
+  --bom-surface-container-highest: #363433;
+  --bom-on-surface: #e6e1df;
+  --bom-surface-variant: #56423c;
+  --bom-on-surface-variant: #ddc0b7;
+  --bom-outline: #a58b83;
+  --bom-outline-variant: #56423c;
+  --bom-inverse-surface: #e6e1df;
+  --bom-inverse-on-surface: #32302f;
+  --bom-inverse-primary: #a0401c;
+}

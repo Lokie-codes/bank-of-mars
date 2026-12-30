@@ -55,7 +55,9 @@ class ArchitectureRulesTest {
                             "com.bankofmars.recon..",
                             "com.bankofmars.outbox..",
                             "com.bankofmars.audit..",
-                            "com.bankofmars.status..")
+                            "com.bankofmars.status..",
+                            "com.bankofmars.analytics..",
+                            "com.bankofmars.observability..")
                     .allowEmptyShould(true);
 
     @ArchTest
@@ -72,7 +74,9 @@ class ArchitectureRulesTest {
                             "com.bankofmars.recon..",
                             "com.bankofmars.outbox..",
                             "com.bankofmars.audit..",
-                            "com.bankofmars.status..")
+                            "com.bankofmars.status..",
+                            "com.bankofmars.analytics..",
+                            "com.bankofmars.observability..")
                     .allowEmptyShould(true);
 
     @ArchTest

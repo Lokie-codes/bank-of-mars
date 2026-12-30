@@ -1,8 +1,8 @@
 # Bank of Mars
 ### Product & Engineering Design Document
-**Version 2.0 (Pre-Implementation) · 24 December 2026**
+**Version 2.0 (Design Baseline) · 24 December 2026**
 
-> **Status:** Design-stage specification — zero application code exists yet. Companion artifacts: [OPERATIONS_AND_ECONOMICS.md](OPERATIONS_AND_ECONOMICS.md) · [TEST_STRATEGY.md](TEST_STRATEGY.md) · [adr/](adr/README.md) · [db/schema.sql](db/schema.sql) · [db/earth_correspondent.sql](db/earth_correspondent.sql) · [api/openapi.yaml](api/openapi.yaml) · [AUDIT_REPORT.md](AUDIT_REPORT.md).
+> **Status:** Core backend Phases 0–3 are now **implemented and verified** — see [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) and [TEST_STRATEGY.md](TEST_STRATEGY.md). Companion artifacts: [OPERATIONS_AND_ECONOMICS.md](OPERATIONS_AND_ECONOMICS.md) · [adr/](adr/README.md) · [db/schema.sql](db/schema.sql) · [db/earth_correspondent.sql](db/earth_correspondent.sql) · [api/openapi.yaml](api/openapi.yaml) (`2.2.0`) · [AUDIT_REPORT.md](AUDIT_REPORT.md).
 
 ---
 
@@ -26,7 +26,7 @@ That constraint shapes everything in this design:
 3. Customers & Scope Realism
 4. Currency — The Ares (`MRS`)
 5. Timekeeping — Mars Time & Earth Time
-6. Brand & Experience *(deferred to separate UI/UX track)*
+6. Interface Strategy *(backend-only API)*
 7. Functional Scope (v1 MVP vs Phase 2)
 8. Domain Model & Dual-Planet Database Design
 9. API Design
@@ -78,7 +78,7 @@ That constraint shapes everything in this design:
 ## 4. Currency — The Ares (`MRS`)
 
 - **Name:** **Ares** (singular and plural); subunit: **cent** (`1 MRS = 100 cents`). Stored/transmitted as `BIGINT` minor units (`15000` → **`MRS 150.00`**).
-- **Ticker status ([ADR-001](adr/ADR-001-currency-mrs.md)):** **`MRS`** is an explicitly **non-ISO 4217 private/experimental currency code**, replacing baseline `ARS` (active ISO 4217 Argentine Peso `032`) and `₳` (`U+20B3`, Argentine Austral / Cardano `ADA`). Textual display uses ASCII-safe `MRS 150.00`; any decorative glyph is deferred to the UI/UX thread.
+- **Ticker status ([ADR-001](adr/ADR-001-currency-mrs.md)):** **`MRS`** is an explicitly **non-ISO 4217 private/experimental currency code**, replacing baseline `ARS` (active ISO 4217 Argentine Peso `032`) and `₳` (`U+20B3`, Argentine Austral / Cardano `ADA`). Textual display uses ASCII-safe `MRS 150.00`.
 - **Peg & monetary policy:** **1 MRS = 1.00 USD** currency board (HKD-inspired: strong/weak convertibility spread bounds, bilateral mint **and** redemption/burn, >100% excess reserve buffer target in cash/short-duration T-bills, and conjunction-window redemption queue when Earth-side arbitrage pauses for 14 sols). UK senders convert explicitly via `GBP → USD → MRS` (`1 GBP = 1.27 USD` in seed data — never 1:1 GBP).
 - **Account identifier note:** Mars internal identifiers (`MRS-GALE-0001-000001`) are internal clearing IDs, **not** ISO 13616 IBANs.
 
@@ -125,9 +125,9 @@ Date: **24 December 2026** (`0.979 AU` / **`146.46 million km`**; one-way light 
 
 ---
 
-## 6. Brand & Experience
+## 6. Interface Strategy (Backend-Only API)
 
-The v1 web showcase uses the **Slate monograph** visual system implemented in [web/](../web/) and documented in [PRODUCT.md](../PRODUCT.md) and [DESIGN.md](../DESIGN.md) (matte graphite-slate planes, self-hosted `Host Grotesk Variable` and `Source Code Pro`, twin-circle Earth/Mars brand mark, scrubbable `1,668 s` crossing axis, and NASA JPL-style orbital/astronaut relay scenes). Prior exploratory drafts (`docs/design/` and retired `docs/branding/logo.png`) have been removed. Currency text fallback remains ASCII **`MRS 150.00`** per [ADR-001](adr/ADR-001-currency-mrs.md).
+This repository is **backend-only** (no web frontend or brand design assets). All APIs are exposed as versioned REST JSON (`/api/v1/**`) and interactively documented via SpringDoc **Swagger UI / OpenAPI 3** (`/swagger-ui.html`, `/v3/api-docs`) alongside the canonical contract in [api/openapi.yaml](api/openapi.yaml). Currency text formatting uses ASCII **`MRS 150.00`** per [ADR-001](adr/ADR-001-currency-mrs.md).
 
 ---
 
@@ -144,7 +144,6 @@ The v1 web showcase uses the **Slate monograph** visual system implemented in [w
 
 **Deliberately deferred to Phase 2+ ([ADR-012](adr/ADR-012-offline-outpost-phase2.md)):**
 - Virtual/physical cards, PAN vaulting, PINs, offline NFC/hardware-token purses (EMV `LCOL`/`UCOL`/`CTTA`/`ATC`/`TC`/`CDA`)
-- Multi-persona React SPA, design system, logo SVG, animations *(separate UI/UX thread)*
 - Batch payroll (`pain.001`), merchant acquiring, external Ed25519 webhooks, ISO 20022 adapters (`pacs.008`/`pacs.002`/`camt.053`)
 - Full KYC/OTP vendor integration, PDF exports, FX trading, loans/credit, `/sandbox/*` time-warp API
 
@@ -153,14 +152,14 @@ The v1 web showcase uses the **Slate monograph** visual system implemented in [w
 ## 8. Domain Model & Dual-Planet Database Design
 
 - **Mars DB:** [docs/db/schema.sql](db/schema.sql) — **29 tables** across colonies, identity/RBAC, encrypted KYC, beneficiaries, full Chart of Accounts (`ASSET`/`LIABILITY`/`EQUITY`/`REVENUE`/`EXPENSE`), quotes, unified transfer state machine, erasable `transfer_notes`, sequence-ordered immutable `ledger_entries`, `signing_keys`, `earth_settlements`, `conjunction_calendar`, user-scoped `idempotency_keys`, `outbox_events`, `audit_log`, `maker_checker_approvals`, `sanctions_checks`, `aml_alerts`, `disputes`, `reconciliation_runs`/`reconciliation_breaks`, `reserve_attestations`, `daily_account_balances`, `settlement_leg_events`, and `notifications`.
-- **Earth Correspondent DB:** [docs/db/earth_correspondent.sql](db/earth_correspondent.sql) — **5 tables** covering custodial reserves, Mars bank vostro liability, gross clearing accounts, immutable `earth_ledger_entries`, `mars_wire_inbox` (deduped `(origin_planet, message_seq)`), `mars_wire_outbox`, and `custodian_reserve_snapshots`.
+- **Earth Correspondent DB:** [docs/db/earth_correspondent.sql](db/earth_correspondent.sql) — **5 baseline tables** covering custodial reserves, Mars bank vostro liability, gross clearing accounts, immutable `earth_ledger_entries`, `mars_wire_inbox` (deduped `(origin_planet, message_seq)`), `mars_wire_outbox`, and `custodian_reserve_snapshots` (runtime Flyway `V1`–`V3` adds `earth_signing_keys` for **6 tables** plus gross clearing contra accounts).
 - **Concurrency & hot-row rule:** Ordered pessimistic `SELECT ... FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE` covering **all** customer and system accounts ([ADR-005](adr/ADR-005-concurrency-and-locking.md)).
 
 ---
 
 ## 9. API Design
 
-Canonical contract: **[docs/api/openapi.yaml](api/openapi.yaml)** (`2.0.0-design`, OpenAPI 3.0.3, 100% typed responses, `operationId`s, `required` arrays, scoped `security: []`, `ErrorResponse` `$ref`s, cursor envelopes, `Retry-After` / `X-RateLimit-*`).
+Canonical contract: **[docs/api/openapi.yaml](api/openapi.yaml)** (`2.2.0`, OpenAPI 3.0.3, **49 paths / 53 operations**; historical v1 baseline freeze at `2.0.0-design` recorded in [api/CONTRACT_FREEZE.md](api/CONTRACT_FREEZE.md)).
 
 Key conventions:
 - Flat integer minor units (`amountMinor` int64), 8-decimal `fxRate` string, `Currency` enum `[MRS, USD, GBP]`.
@@ -212,14 +211,13 @@ Argon2id + short-lived JWT + rotating refresh families (`family_id` reuse revoca
 
 ## 14. Delivery Roadmap (Backend Vertical Slice First)
 
-| Phase | Deliverable | Exit Criteria |
-|---|---|---|
-| **0 · Foundations** | Spring Boot 3 / Java 21, Docker Compose (2 PG16 DBs + Redis), Flyway (`schema.sql` + `earth_correspondent.sql`), ArchUnit, CI, OTel | Both DBs migrate cleanly; CI lints OpenAPI + builds green |
-| **1 · Ledger & Time Core** | `time` (Mars24 + injectable `Clock`), `ledger`, `auth`, `audit`, mint/burn, M2M instant, idempotency | 10 `jqwik` properties pass; deadlock & TOCTOU tests pass |
-| **2 · Interplanetary Settlement** | `settlement` worker (`SKIP LOCKED`, leases, DLQ, anti-starvation), Ed25519 + dual-key, Earth correspondent simulator, `conjunction_calendar`, T+0 rescreen | M2E & E2M settle causally; 14-sol moratorium queues & drains cleanly |
-| **3 · Recon, Status & Proof** | Bilateral gross reconciliation, `reserve_attestations`, `/status`, Grafana JSON, alerts, `k6` conjunction-drain | Recorded p50/p95/p99, clean recon certificate, 1-command demo `README.md` |
-| **4 · UI/UX Track (separate)** | Design system, WCAG fixes, SVG logo, minimal journey + `/status` UI via generated OpenAPI client | Passed a11y + Playwright E2E |
-| **5 · Phase-2 Extensions** | Cards, NFC/hardware-token offline purses (EMV/mTLS), batch payroll, webhooks, ISO 20022, sandbox time-warp | Per [ADR-012](adr/ADR-012-offline-outpost-phase2.md) |
+| Phase | Deliverable | Status | Exit Criteria |
+|---|---|---|---|
+| **0 · Foundations** | Spring Boot 3 / Java 21, Docker Compose (2 PG16 DBs + Redis), Flyway (`schema.sql` + `earth_correspondent.sql`), ArchUnit, CI, OTel | **Implemented** | Both DBs migrate cleanly; OpenAPI lints + builds green |
+| **1 · Ledger & Time Core** | `time` (Mars24 + injectable `Clock`), `ledger`, `auth`, `audit`, mint/burn, M2M instant, idempotency | **Implemented** | Property, deadlock & TOCTOU tests pass |
+| **2 · Interplanetary Settlement** | `settlement` worker (`SKIP LOCKED`, leases, DLQ, anti-starvation), Ed25519 + dual-key, Earth correspondent simulator, `conjunction_calendar`, T+0 rescreen | **Implemented** | M2E & E2M settle causally; 14-sol moratorium queues & drains cleanly |
+| **3 · Recon, Status & Proof** | Bilateral gross reconciliation, `reserve_attestations`, `/status`, Grafana JSON, Loki/Tempo, alerts, stress benchmarks | **Implemented** | Measured benchmarks, 5 Grafana dashboards, 20 alert rules |
+| **4 · Phase-2 Extensions** | Cards, NFC/hardware-token offline purses (EMV/mTLS), batch payroll, webhooks, ISO 20022, sandbox time-warp | **Deferred** | Per [ADR-012](adr/ADR-012-offline-outpost-phase2.md) |
 
 ---
 

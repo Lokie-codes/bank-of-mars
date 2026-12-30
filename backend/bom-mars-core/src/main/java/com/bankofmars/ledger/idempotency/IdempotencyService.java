@@ -1,16 +1,13 @@
 package com.bankofmars.ledger.idempotency;
 
 import com.bankofmars.config.BomProperties;
+import com.bankofmars.shared.crypto.HashUtils;
 import com.bankofmars.shared.error.DomainException;
 import com.bankofmars.shared.error.ErrorCode;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,8 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class IdempotencyService {
-
-    private static final HexFormat HEX = HexFormat.of();
 
     public record ClaimOutcome(boolean claimed, Integer replayStatus, String replayBodyJson) {}
 
@@ -51,13 +46,8 @@ public class IdempotencyService {
     }
 
     public String computeRequestHash(String method, String path, String canonicalBodyJson) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            String material = method + "\n" + path + "\n" + (canonicalBodyJson == null ? "" : canonicalBodyJson);
-            return HEX.formatHex(md.digest(material.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
+        String material = method + "\n" + path + "\n" + (canonicalBodyJson == null ? "" : canonicalBodyJson);
+        return HashUtils.sha256Hex(material);
     }
 
     /**

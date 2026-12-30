@@ -54,6 +54,8 @@ management:
       endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
 
 bom:
+  cors:
+    allowed-origins: ${BOM_CORS_ALLOWED_ORIGINS:}
   ledger:
     system-account-shards: ${BOM_SYSTEM_ACCOUNT_SHARDS:1}
     max-transfer-amount-minor: 1000000000
@@ -85,3 +87,23 @@ bom:
     in-progress-lease-seconds: 30
   tracing:
     sampling-probability: ${BOM_TRACING_SAMPLING:0.05}
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /swagger-ui.html
+    persist-authorization: true
+    display-request-duration: true
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
+mars:
+  wire:
+    require-known-key: ${MARS_WIRE_REQUIRE_KNOWN_KEY:true}
+    key-id: ${MARS_WIRE_KEY_ID:mars-ed25519-2026-q4}
+    private-key-b64: ${MARS_WIRE_PRIVATE_KEY_B64:}
+    public-key-b64: ${MARS_WIRE_PUBLIC_KEY_B64:}

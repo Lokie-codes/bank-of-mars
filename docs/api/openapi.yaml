@@ -1,21 +1,25 @@
 openapi: 3.0.3
 info:
   title: Bank of Mars Core Banking API
-  version: 2.0.0-design
+  version: 2.2.0
   description: |
-    v1 MVP core banking API contract (design-stage — no running server yet).
+    Implemented v2.2 core banking API contract (Spring Boot 3 / Java 21, PostgreSQL 16, Ed25519 wire).
     - Currency: **MRS** (Ares) — explicitly **non-ISO 4217** private ticker (avoids ARS Argentine Peso collision).
     - Money: flat integer minor units (`amountMinor` int64; 1 MRS = 100 cents). Never floating-point.
     - Time: UTC RFC 3339 instants + explicit `valueDate` (Earth UTC date) + `msdValueDate` (integer Mars Sol Date, Allison & McEwen 2000).
     - Interplanetary transfers (Mars<->Earth) are asynchronous (`202 Accepted`) with structured parcel-style ETAs.
-    - Every money-moving POST requires `Idempotency-Key` (user-scoped, >= 30-day TTL to survive 14-sol conjunctions).
+    - Every money-moving POST (transfers, cancel, reverse, DLQ replay) enforces user-scoped `Idempotency-Key` (>= 30-day TTL to survive 14-sol conjunctions).
+    - Keyset cursor pagination (opaque Base64URL + truncated SHA-256 tag) on accounts, ledgers, transfers, settlement queues, and audit trails.
+    - Weak `ETag` + `If-None-Match` (`304 Not Modified`) caching on `/status` and `/earth-link/conjunction`; `Cache-Control: no-store` on sensitive endpoints.
+    - Ed25519 signature verification fails closed by default on both Earth `/internal/wire/receive` and Mars `/internal/wire/ack`.
     - Privileged ops actions require a mandatory `reason` and, where specified, four-eyes maker-checker approval.
+    - Includes implemented Ops, Maker-Checker, DLQ, Reconciliation, Outbox, KeyRing PKI, Earth Fault Proxy (dev/demo/test/load only), Analytics, Structured Logs, and Audit APIs.
     - **Deliberately deferred to Phase 2 (see ADR-012):** cards, offline ATM/EMV terminals, batch payroll files, webhooks, KYC vendor callbacks, and PDF exports.
 servers:
   - url: http://localhost:8080/api/v1
-    description: Local Docker Compose (planned Phase 0)
-  - url: https://sandbox.bankofmars.example/api/v1
-    description: Sandbox with virtual-clock conjunction simulation (planned Phase 2)
+    description: Local Spring Boot backend (direct HTTP or Swagger UI)
+  - url: http://localhost:18080/api/v1
+    description: Local Docker Compose stack (backend/infra/docker-compose.yml)
 tags:
   - name: Public
   - name: Auth
@@ -24,6 +28,8 @@ tags:
   - name: Link & Time
   - name: Notifications
   - name: Admin
+  - name: Analytics
+  - name: Observability
 security:
   - bearerAuth: []
 
@@ -180,6 +186,20 @@ paths:
       responses:
         '204': { description: Logged out }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Retrieve authenticated user profile and assigned RBAC roles
+      responses:
+        '200':
+          description: Authenticated user details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ==================== ACCOUNTS & LEDGER ====================
   /accounts:
@@ -357,6 +377,10 @@ paths:
         - name: status
           in: query
           schema: { $ref: '#/components/schemas/TransferStatus' }
+        - name: search
+          in: query
+          description: Case-insensitive filter across transfer ID, masked Earth ref, or failure code
+          schema: { type: string, maxLength: 128 }
       responses:
         '200':
           description: Paginated transfers
@@ -578,6 +602,114 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /admin/earth-queue/{id}/abandon:
+    post:
+      tags: [Admin]
+      operationId: abandonEarthQueueItem
+      summary: Abandon a DEAD_LETTER or RETRYING settlement item (marks FAILED and audits)
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '200':
+          description: Item marked FAILED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AbandonResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/dlq:
+    get:
+      tags: [Admin]
+      operationId: listDlq
+      summary: List DEAD_LETTER settlement items awaiting replay or abandonment (OPS/ADMIN/AUDITOR)
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Dead-letter queue items
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SettlementQueuePage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/dlq/{id}/replay:
+    post:
+      tags: [Admin]
+      operationId: replayDlqItem
+      summary: Alias for /admin/earth-queue/{id}/retry — creates four-eyes DLQ_RETRY approval
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '202':
+          description: Pending checker approval
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/dlq/{id}/abandon:
+    post:
+      tags: [Admin]
+      operationId: abandonDlqItem
+      summary: Alias for /admin/earth-queue/{id}/abandon — marks item FAILED and audits
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '200':
+          description: Item marked FAILED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AbandonResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/approvals:
+    get:
+      tags: [Admin]
+      operationId: listApprovals
+      summary: List maker-checker approval requests (OPS/ADMIN/AUDITOR)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [PENDING, APPROVED, REJECTED, EXPIRED] }
+        - name: actionType
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: Paginated approvals
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /admin/approvals/{id}/decide:
     post:
       tags: [Admin]
@@ -589,12 +721,30 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [decision, reason]
-              properties:
-                decision: { type: string, enum: [APPROVE, REJECT] }
-                reason: { type: string, minLength: 10, maxLength: 500 }
+            schema: { $ref: '#/components/schemas/DecideApprovalRequest' }
+      responses:
+        '200':
+          description: Decision recorded and audited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/approvals/{id}/decision:
+    post:
+      tags: [Admin]
+      operationId: recordApprovalDecision
+      summary: Alias for /admin/approvals/{id}/decide
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecideApprovalRequest' }
       responses:
         '200':
           description: Decision recorded and audited
@@ -617,6 +767,301 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReconciliationReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/reconciliation/latest:
+    get:
+      tags: [Admin]
+      operationId: getLatestReconciliationAlias
+      summary: Alias for /admin/reconciliation
+      responses:
+        '200':
+          description: Reconciliation summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReconciliationReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/reconciliation/run:
+    post:
+      tags: [Admin]
+      operationId: runReconciliation
+      summary: Fetch gross balances from Earth correspondent and execute bilateral reconciliation
+      responses:
+        '200':
+          description: Completed reconciliation run
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReconRun' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /admin/reconciliation/breaks/{id}/resolve:
+    post:
+      tags: [Admin]
+      operationId: resolveReconciliationBreak
+      summary: Resolve or write off an open reconciliation break (OPS/ADMIN)
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResolveBreakRequest' }
+      responses:
+        '200':
+          description: Updated break record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReconBreak' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/outbox:
+    get:
+      tags: [Admin]
+      operationId: listOutboxEvents
+      summary: Inspect transactional outbox events (OPS/ADMIN/AUDITOR)
+      parameters:
+        - name: published
+          in: query
+          schema: { type: boolean }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: Paginated outbox events
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutboxEventPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/keyring:
+    get:
+      tags: [Admin]
+      operationId: listSigningKeys
+      summary: Inspect Ed25519 PKI key ring status and overlap policy (OPS/ADMIN/AUDITOR)
+      responses:
+        '200':
+          description: Active and VERIFY_ONLY signing keys
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KeyRingStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/keyring/rotate:
+    post:
+      tags: [Admin]
+      operationId: rotateMarsSigningKey
+      summary: Rotate Mars Ed25519 key with >=21-day VERIFY_ONLY overlap (ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '201':
+          description: Rotated key created and previous key demoted to VERIFY_ONLY
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RotateKeyResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/earth-faults:
+    get:
+      tags: [Admin]
+      operationId: getEarthFaultConfig
+      summary: Read Earth correspondent fault-injector config (dev/demo/test/load profiles only)
+      responses:
+        '200':
+          description: Current fault configuration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EarthFaultConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [Admin]
+      operationId: updateEarthFaultConfig
+      summary: Update Earth correspondent fault-injector config (dev/demo/test/load profiles only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EarthFaultConfig' }
+      responses:
+        '200':
+          description: Updated fault configuration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EarthFaultConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  # ==================== ANALYTICS (STAFF) ====================
+  /analytics/overview:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsOverview
+      summary: Executive & operational KPI snapshot (OPS/ADMIN/AUDITOR)
+      parameters:
+        - { $ref: '#/components/parameters/WindowDays' }
+      responses:
+        '200':
+          description: Overview KPIs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalyticsOverview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /analytics/volume:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsVolume
+      summary: Daily transfer volume and fee timeseries by currency and direction (OPS/ADMIN/AUDITOR)
+      parameters:
+        - { $ref: '#/components/parameters/WindowDays' }
+      responses:
+        '200':
+          description: Volume timeseries points
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AnalyticsVolumePoint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /analytics/latency:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsLatency
+      summary: Settlement latency percentiles (p50/p95/p99) via PostgreSQL percentile_cont (OPS/ADMIN/AUDITOR)
+      parameters:
+        - { $ref: '#/components/parameters/WindowDays' }
+      responses:
+        '200':
+          description: Overall, per-leg, and timeseries latency statistics
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalyticsLatencyResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /analytics/colonies:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsColonies
+      summary: Customer, account, balance, and transfer breakdown by Mars colony (OPS/ADMIN/AUDITOR)
+      responses:
+        '200':
+          description: Per-colony breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AnalyticsColonyBreakdown' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /analytics/statuses:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsStatuses
+      summary: Transfer status distribution and failure code breakdown (OPS/ADMIN/AUDITOR)
+      responses:
+        '200':
+          description: Status and error counts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalyticsStatusesResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ==================== OBSERVABILITY (STAFF) ====================
+  /logs:
+    get:
+      tags: [Observability]
+      operationId: getStructuredLogs
+      summary: Query bounded in-memory ring buffer (2,000 entries) of structured JSON logs (OPS/ADMIN/AUDITOR)
+      parameters:
+        - name: level
+          in: query
+          schema: { type: string, enum: [TRACE, DEBUG, INFO, WARN, ERROR] }
+        - name: logger
+          in: query
+          schema: { type: string }
+        - name: service
+          in: query
+          schema: { type: string }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: traceId
+          in: query
+          schema: { type: string }
+        - name: transferId
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: Filtered structured log entries
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LogsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /audit:
+    get:
+      tags: [Observability]
+      operationId: getAuditEvents
+      summary: Query immutable PII-free audit_log records (OPS/ADMIN/AUDITOR)
+      parameters:
+        - name: action
+          in: query
+          schema: { type: string }
+        - name: actorRole
+          in: query
+          schema: { type: string }
+        - name: entityType
+          in: query
+          schema: { type: string }
+        - name: entityId
+          in: query
+          schema: { type: string }
+        - name: traceId
+          in: query
+          schema: { type: string }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: Filtered audit trail records
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventsResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
@@ -675,6 +1120,11 @@ components:
       name: limit
       in: query
       schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    WindowDays:
+      name: days
+      in: query
+      description: Rolling lookback window in Earth days
+      schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
 
   responses:
     BadRequest:
@@ -1139,6 +1589,330 @@ components:
               currency: { $ref: '#/components/schemas/Currency' }
               status: { type: string, enum: [OPEN, ASSIGNED, RESOLVED, WRITTEN_OFF] }
               slaDueAt: { type: string, format: date-time }
+
+    CurrentUser:
+      type: object
+      required: [userId, email, roles, residence, status]
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        roles:
+          type: array
+          items: { type: string }
+        residence: { type: string, enum: [MARS, EARTH] }
+        colonyCode: { type: string, nullable: true }
+        status: { type: string }
+
+    DecideApprovalRequest:
+      type: object
+      required: [decision, reason]
+      properties:
+        decision: { type: string, enum: [APPROVE, REJECT] }
+        reason: { type: string, minLength: 10, maxLength: 500 }
+
+    ApprovalPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ApprovalRequest' }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+
+    AbandonResult:
+      type: object
+      required: [id, transferId, state, reason]
+      properties:
+        id: { type: string, format: uuid }
+        transferId: { type: string, format: uuid }
+        state: { type: string, enum: [FAILED] }
+        reason: { type: string }
+
+    ReconRun:
+      type: object
+      required: [id, asOfMarsMsd, asOfEarthUtc, status, unreconciledSuspenseMinor, certificateHash]
+      properties:
+        id: { type: string, format: uuid }
+        asOfMarsMsd: { type: integer, format: int64 }
+        asOfEarthUtc: { type: string, format: date-time }
+        marsClearingOutMinor: { type: integer, format: int64 }
+        marsClearingInMinor: { type: integer, format: int64 }
+        inFlightM2eMinor: { type: integer, format: int64 }
+        inFlightE2mMinor: { type: integer, format: int64 }
+        unreconciledSuspenseMinor: { type: integer, format: int64 }
+        status: { type: string, enum: [CLEAN, IN_FLIGHT_ONLY, BREAK_DETECTED] }
+        certificateHash: { type: string }
+
+    ReconBreak:
+      type: object
+      required: [id, taxonomy, deltaMinor, currency, status, slaDueAt]
+      properties:
+        id: { type: string, format: uuid }
+        taxonomy: { type: string, enum: [TIMING, FEE_VARIANCE, DUPLICATE, FX_ROUNDING, MISSING_LEG, UNKNOWN] }
+        deltaMinor: { type: integer, format: int64 }
+        currency: { $ref: '#/components/schemas/Currency' }
+        status: { type: string, enum: [OPEN, ASSIGNED, RESOLVED, WRITTEN_OFF] }
+        slaDueAt: { type: string, format: date-time }
+
+    ResolveBreakRequest:
+      type: object
+      required: [reason]
+      properties:
+        status: { type: string, enum: [RESOLVED, WRITTEN_OFF], default: RESOLVED }
+        reason: { type: string, minLength: 10, maxLength: 500 }
+
+    OutboxEvent:
+      type: object
+      required: [id, aggregateType, aggregateId, type, eventVersion, attempts, nextRetryAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        aggregateType: { type: string }
+        aggregateId: { type: string, format: uuid }
+        type: { type: string }
+        eventVersion: { type: integer }
+        traceId: { type: string, nullable: true }
+        payloadJson: { type: string }
+        attempts: { type: integer }
+        nextRetryAt: { type: string, format: date-time }
+        lastError: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    OutboxEventPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OutboxEvent' }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+
+    SigningKey:
+      type: object
+      required: [keyId, ownerPlanet, algorithm, publicKeyB64, status, validFrom, verifyUntil, createdAt]
+      properties:
+        keyId: { type: string }
+        ownerPlanet: { type: string, enum: [MARS, EARTH] }
+        algorithm: { type: string }
+        publicKeyB64: { type: string }
+        status: { type: string, enum: [ACTIVE, VERIFY_ONLY, RETIRED] }
+        validFrom: { type: string, format: date-time }
+        verifyUntil: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    KeyRingStatus:
+      type: object
+      required: [keys, activeCount, verifyOnlyCount, minimumOverlapDays]
+      properties:
+        keys:
+          type: array
+          items: { $ref: '#/components/schemas/SigningKey' }
+        activeCount: { type: integer }
+        verifyOnlyCount: { type: integer }
+        minimumOverlapDays: { type: integer, format: int64 }
+
+    RotateKeyResponse:
+      type: object
+      required: [newKey, demotedPreviousKeys, overlapDays]
+      properties:
+        newKey: { $ref: '#/components/schemas/SigningKey' }
+        demotedPreviousKeys: { type: integer }
+        overlapDays: { type: integer, format: int64 }
+
+    EarthFaultConfig:
+      type: object
+      required: [dropAckPct, extraLatencyMs, failNextN, forceMoratorium, poisonPillRefs]
+      properties:
+        dropAckPct: { type: integer, minimum: 0, maximum: 100 }
+        extraLatencyMs: { type: integer, minimum: 0, maximum: 30000 }
+        failNextN: { type: integer, minimum: 0 }
+        forceMoratorium: { type: boolean }
+        poisonPillRefs:
+          type: array
+          items: { type: string }
+
+    AnalyticsOverview:
+      type: object
+      required:
+        - window
+        - asOfUtc
+        - totalTransfers
+        - settledTransfers
+        - queuedTransfers
+        - inTransitTransfers
+        - dlqCount
+        - failedCount
+        - totalVolumeMinor
+        - totalFeesMinor
+        - activeAccounts
+        - totalCustomers
+        - slaAttainmentPct
+        - currentLightTimeSeconds
+        - linkStatus
+        - openReconBreaks
+        - pendingApprovals
+        - unreconciledSuspenseMinor
+        - ledgerImbalanceMinor
+      properties:
+        window: { type: string }
+        asOfUtc: { type: string, format: date-time }
+        totalTransfers: { type: integer, format: int64 }
+        settledTransfers: { type: integer, format: int64 }
+        queuedTransfers: { type: integer, format: int64 }
+        inTransitTransfers: { type: integer, format: int64 }
+        dlqCount: { type: integer, format: int64 }
+        failedCount: { type: integer, format: int64 }
+        totalVolumeMinor: { type: integer, format: int64 }
+        totalFeesMinor: { type: integer, format: int64 }
+        activeAccounts: { type: integer, format: int64 }
+        totalCustomers: { type: integer, format: int64 }
+        slaAttainmentPct: { type: number, format: double }
+        currentLightTimeSeconds: { type: integer }
+        linkStatus: { type: string }
+        openReconBreaks: { type: integer, format: int64 }
+        pendingApprovals: { type: integer, format: int64 }
+        unreconciledSuspenseMinor: { type: integer, format: int64 }
+        ledgerImbalanceMinor: { type: integer, format: int64 }
+        settlementP50Ms: { type: number, format: double, nullable: true }
+        settlementP95Ms: { type: number, format: double, nullable: true }
+        settlementP99Ms: { type: number, format: double, nullable: true }
+
+    AnalyticsVolumePoint:
+      type: object
+      required: [date, currency, direction, count, volumeMinor, feeMinor]
+      properties:
+        date: { type: string }
+        currency: { type: string }
+        direction: { type: string }
+        count: { type: integer, format: int64 }
+        volumeMinor: { type: integer, format: int64 }
+        feeMinor: { type: integer, format: int64 }
+
+    AnalyticsLatencyStats:
+      type: object
+      required: [leg, sampleCount, spikeCount]
+      properties:
+        leg: { type: string }
+        sampleCount: { type: integer, format: int64 }
+        spikeCount: { type: integer, format: int64 }
+        avgMs: { type: number, format: double, nullable: true }
+        p50Ms: { type: number, format: double, nullable: true }
+        p95Ms: { type: number, format: double, nullable: true }
+        p99Ms: { type: number, format: double, nullable: true }
+
+    AnalyticsLatencySeriesPoint:
+      type: object
+      required: [date, leg, sampleCount]
+      properties:
+        date: { type: string }
+        leg: { type: string }
+        sampleCount: { type: integer, format: int64 }
+        p50Ms: { type: number, format: double, nullable: true }
+        p95Ms: { type: number, format: double, nullable: true }
+        avgLightTimeMs: { type: number, format: double, nullable: true }
+
+    AnalyticsLatencyResponse:
+      type: object
+      required: [days, overall, byLeg, timeseries]
+      properties:
+        days: { type: integer }
+        overall: { $ref: '#/components/schemas/AnalyticsLatencyStats' }
+        byLeg:
+          type: array
+          items: { $ref: '#/components/schemas/AnalyticsLatencyStats' }
+        timeseries:
+          type: array
+          items: { $ref: '#/components/schemas/AnalyticsLatencySeriesPoint' }
+
+    AnalyticsColonyBreakdown:
+      type: object
+      required: [colonyCode, colonyName, customerCount, accountCount, totalBalanceMinor, transferCount, volumeMinor]
+      properties:
+        colonyCode: { type: string }
+        colonyName: { type: string }
+        customerCount: { type: integer, format: int64 }
+        accountCount: { type: integer, format: int64 }
+        totalBalanceMinor: { type: integer, format: int64 }
+        transferCount: { type: integer, format: int64 }
+        volumeMinor: { type: integer, format: int64 }
+
+    AnalyticsStatusesResponse:
+      type: object
+      required: [statuses, errorDistribution]
+      properties:
+        statuses:
+          type: array
+          items:
+            type: object
+            required: [status, direction, count, volumeMinor]
+            properties:
+              status: { type: string }
+              direction: { type: string }
+              count: { type: integer, format: int64 }
+              volumeMinor: { type: integer, format: int64 }
+        errorDistribution:
+          type: array
+          items:
+            type: object
+            required: [failureCode, count]
+            properties:
+              failureCode: { type: string }
+              count: { type: integer, format: int64 }
+
+    StructuredLogEntry:
+      type: object
+      required: [timestamp, level, logger, service, message]
+      properties:
+        timestamp: { type: string, format: date-time }
+        level: { type: string }
+        logger: { type: string }
+        service: { type: string }
+        thread: { type: string, nullable: true }
+        message: { type: string }
+        traceId: { type: string, nullable: true }
+        spanId: { type: string, nullable: true }
+        transferId: { type: string, nullable: true }
+        userId: { type: string, nullable: true }
+        colonyCode: { type: string, nullable: true }
+        exception: { type: string, nullable: true }
+
+    LogsResponse:
+      type: object
+      required: [items, totalBuffered, capacity]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/StructuredLogEntry' }
+        totalBuffered: { type: integer }
+        capacity: { type: integer }
+
+    AuditEvent:
+      type: object
+      required: [id, actorRole, action, entityType, entityId, msdValueDate, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        actorId: { type: string, format: uuid, nullable: true }
+        actorRole: { type: string }
+        traceId: { type: string, nullable: true }
+        action: { type: string }
+        entityType: { type: string }
+        entityId: { type: string }
+        beforeStateJson: { type: string, nullable: true }
+        afterStateJson: { type: string, nullable: true }
+        reason: { type: string, nullable: true }
+        msdValueDate: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+
+    AuditEventsResponse:
+      type: object
+      required: [items, count]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEvent' }
+        count: { type: integer }
 
     ErrorResponse:
       type: object

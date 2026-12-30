@@ -24,6 +24,8 @@ import java.util.UUID;
 import java.util.random.RandomGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,7 +70,7 @@ public class SettlementWorkerService {
     private final RandomGenerator random;
     private final MeterRegistry meterRegistry;
     private final KeyPair workerKeyPair;
-    private final String workerKeyId = "mars-ed25519-2026-q4";
+    private final String workerKeyId;
     private final String workerId = "mars-worker-" + UUID.randomUUID().toString().substring(0, 8);
     private int cycleCursor = 0;
 
@@ -80,6 +82,22 @@ public class SettlementWorkerService {
             Clock clock,
             RandomGenerator random,
             MeterRegistry meterRegistry) {
+        this(jdbc, timeAndLink, sanctions, properties, clock, random, meterRegistry,
+                "mars-ed25519-2026-q4", "", "");
+    }
+
+    @Autowired
+    public SettlementWorkerService(
+            JdbcClient jdbc,
+            TimeAndLinkService timeAndLink,
+            SanctionsScreeningService sanctions,
+            BomProperties properties,
+            Clock clock,
+            RandomGenerator random,
+            MeterRegistry meterRegistry,
+            @Value("${mars.wire.key-id:mars-ed25519-2026-q4}") String workerKeyId,
+            @Value("${mars.wire.private-key-b64:}") String privateKeyB64,
+            @Value("${mars.wire.public-key-b64:}") String publicKeyB64) {
         this.jdbc = jdbc;
         this.timeAndLink = timeAndLink;
         this.sanctions = sanctions;
@@ -87,7 +105,17 @@ public class SettlementWorkerService {
         this.clock = clock;
         this.random = random;
         this.meterRegistry = meterRegistry;
-        this.workerKeyPair = Ed25519KeyCodec.generateKeyPair();
+        this.workerKeyId = (workerKeyId == null || workerKeyId.isBlank()) ? "mars-ed25519-2026-q4" : workerKeyId.trim();
+        if (privateKeyB64 != null && !privateKeyB64.isBlank()
+                && publicKeyB64 != null && !publicKeyB64.isBlank()) {
+            this.workerKeyPair = new KeyPair(
+                    Ed25519KeyCodec.decodePublicKey(publicKeyB64.trim()),
+                    Ed25519KeyCodec.decodePrivateKey(privateKeyB64.trim()));
+            LOG.info("Loaded configured Ed25519 wire signing key keyId={}", this.workerKeyId);
+        } else {
+            this.workerKeyPair = Ed25519KeyCodec.generateKeyPair();
+            LOG.warn("Using ephemeral in-memory Ed25519 wire key keyId={}; configure MARS_WIRE_PRIVATE_KEY_B64 & MARS_WIRE_PUBLIC_KEY_B64 in production", this.workerKeyId);
+        }
     }
 
     /**

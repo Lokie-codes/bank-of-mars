@@ -134,6 +134,25 @@ class CursorCodecTest {
         assertThrows(IllegalArgumentException.class, () -> CursorCodec.decodeComposite(tagged("c:0:0:" + upperUuid.toLowerCase() + ":extra")));
     }
 
+    @Test
+    void queueCursorRoundTripsAndRejectsTamperingAndCrossType() {
+        Instant ts = Instant.parse("2026-12-24T17:15:00.123456789Z");
+        String encoded = CursorCodec.encodeQueueCursor(20, ts, 987654L);
+
+        assertTrue(UNPADDED_BASE64_URL.matcher(encoded).matches());
+        assertFalse(encoded.contains("="));
+        CursorCodec.QueueCursor decoded = CursorCodec.decodeQueueCursor(encoded);
+        assertEquals(20, decoded.priority());
+        assertEquals(ts, decoded.nextRetryAt());
+        assertEquals(987654L, decoded.messageSeq());
+
+        String seqCursor = CursorCodec.encodeSequence(42L);
+        assertThrows(IllegalArgumentException.class, () -> CursorCodec.decodeQueueCursor(seqCursor));
+        String tampered = encoded.substring(0, encoded.length() - 1)
+                + (encoded.endsWith("A") ? "B" : "A");
+        assertThrows(IllegalArgumentException.class, () -> CursorCodec.decodeQueueCursor(tampered));
+    }
+
     private static String tagged(String payload) throws Exception {
         byte[] payloadBytes = payload.getBytes(StandardCharsets.UTF_8);
         byte[] hash = Arrays.copyOf(MessageDigest.getInstance("SHA-256").digest(payloadBytes), 8);

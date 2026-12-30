@@ -45,3 +45,18 @@ management:
 
 earth:
   mars-base-url: ${MARS_BASE_URL:http://localhost:8080}
+  require-known-key: ${EARTH_REQUIRE_KNOWN_KEY:true}
+  trusted-mars-key-id: ${EARTH_TRUSTED_MARS_KEY_ID:}
+  trusted-mars-public-key-b64: ${EARTH_TRUSTED_MARS_PUBLIC_KEY_B64:}
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /swagger-ui.html
+    display-request-duration: true
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true

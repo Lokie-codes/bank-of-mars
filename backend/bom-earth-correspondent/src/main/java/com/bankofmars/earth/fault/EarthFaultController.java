@@ -1,5 +1,7 @@
 package com.bankofmars.earth.fault;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -11,11 +13,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Profile-gated fault injector (ACTIVE ONLY under {@code test} or {@code load} profiles — never prod!).
+ * Profile-gated fault injector (ACTIVE ONLY under {@code dev}, {@code demo}, {@code test}, or {@code load} profiles — never prod!).
  */
 @RestController
 @RequestMapping("/internal/fault")
-@Profile({"test", "load"})
+@Profile({"dev", "demo", "test", "load"})
+@Tag(name = "Fault Injection", description = "Dev/demo/test-only chaos & moratorium fault controls")
 public class EarthFaultController {
 
     public record FaultConfig(
@@ -33,14 +36,16 @@ public class EarthFaultController {
     private final Set<String> poisonPillRefs = ConcurrentHashMap.newKeySet();
 
     @GetMapping
+    @Operation(summary = "Get current fault injection configuration")
     public FaultConfig current() {
         return new FaultConfig(dropAckPct, extraLatencyMs, failNextN.get(), forceMoratorium, Set.copyOf(poisonPillRefs));
     }
 
     @PostMapping
+    @Operation(summary = "Update fault injection configuration")
     public FaultConfig update(@RequestBody FaultConfig cfg) {
         this.dropAckPct = Math.max(0, Math.min(100, cfg.dropAckPct()));
-        this.extraLatencyMs = Math.max(0, cfg.extraLatencyMs());
+        this.extraLatencyMs = Math.max(0, Math.min(30_000, cfg.extraLatencyMs()));
         this.failNextN.set(Math.max(0, cfg.failNextN()));
         this.forceMoratorium = cfg.forceMoratorium();
         this.poisonPillRefs.clear();

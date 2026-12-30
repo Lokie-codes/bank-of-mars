@@ -2,7 +2,6 @@ package com.bankofmars.time.math;
 
 /**
  * Allison & McEwen (2000) / NASA GISS Mars24 constants.
- * Mirrors {@code web/src/domain/mars24.ts} verbatim so backend and frontend agree to the second.
  */
 public final class Mars24Constants {
 

@@ -78,3 +78,44 @@ export function createQuoteAndM2E(token, fromAccountId, amountMinor = 15000) {
   });
   return res;
 }
+
+export function fetchPublicStatus() {
+  const res = http.get(`${BASE_URL}/status`, { tags: { endpoint: 'public_status' } });
+  check(res, { 'status 200': (r) => r.status === 200 });
+  return res;
+}
+
+export function fetchAnalyticsOverview(token) {
+  const res = http.get(`${BASE_URL}/analytics/overview`, {
+    headers: authHeaders(token),
+    tags: { endpoint: 'analytics_overview' },
+  });
+  check(res, { 'analytics 200 or 403': (r) => r.status === 200 || r.status === 403 });
+  return res;
+}
+
+export function fetchStructuredLogs(token, limit = 50) {
+  const res = http.get(`${BASE_URL}/logs?limit=${limit}`, {
+    headers: authHeaders(token),
+    tags: { endpoint: 'logs_query' },
+  });
+  check(res, { 'logs 200 or 403': (r) => r.status === 200 || r.status === 403 });
+  return res;
+}
+
+export function fetchAuditEvents(token, limit = 50) {
+  const res = http.get(`${BASE_URL}/audit?limit=${limit}`, {
+    headers: authHeaders(token),
+    tags: { endpoint: 'audit_query' },
+  });
+  check(res, { 'audit 200 or 403': (r) => r.status === 200 || r.status === 403 });
+  return res;
+}
+
+export function fetchTimeAndLink() {
+  const t = http.get(`${BASE_URL}/time/now`, { tags: { endpoint: 'time_now' } });
+  const l = http.get(`${BASE_URL}/earth-link/status`, { tags: { endpoint: 'earth_link_status' } });
+  check(t, { 'time 200': (r) => r.status === 200 });
+  check(l, { 'link 200': (r) => r.status === 200 });
+  return { time: t, link: l };
+}

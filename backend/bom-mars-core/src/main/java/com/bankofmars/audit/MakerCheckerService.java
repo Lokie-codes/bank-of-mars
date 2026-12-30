@@ -1,31 +1,24 @@
 package com.bankofmars.audit;
 
-import com.bankofmars.auth.security.AuthPrincipal;
-import com.bankofmars.auth.security.OwnershipGuard;
 import com.bankofmars.shared.error.DomainException;
 import com.bankofmars.shared.error.ErrorCode;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Four-eyes maker-checker approval engine enforcing {@code checker_id != maker_id}.
@@ -61,18 +54,62 @@ public class MakerCheckerService {
     private final AuditLogService auditLog;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
     private final Map<String, Consumer<ApprovalRecord>> approveHandlers = new ConcurrentHashMap<>();
 
+    /** Backwards-compatible constructor used by existing tests. */
     public MakerCheckerService(
             JdbcClient jdbc, AuditLogService auditLog, ObjectMapper objectMapper, Clock clock) {
+        this(jdbc, auditLog, objectMapper, clock, null);
+    }
+
+    @Autowired
+    public MakerCheckerService(
+            JdbcClient jdbc,
+            AuditLogService auditLog,
+            ObjectMapper objectMapper,
+            Clock clock,
+            MeterRegistry meterRegistry) {
         this.jdbc = jdbc;
         this.auditLog = auditLog;
         this.objectMapper = objectMapper;
         this.clock = clock;
+        this.meterRegistry = meterRegistry;
     }
 
     public void registerApprovalHandler(String actionType, Consumer<ApprovalRecord> handler) {
         approveHandlers.put(actionType, handler);
+    }
+
+    public List<ApprovalDto> listApprovals(String status, String actionType, int limit) {
+        int clamped = Math.max(1, Math.min(200, limit));
+        StringBuilder sql = new StringBuilder("""
+                SELECT id, action_type, target_id, status, maker_id, maker_reason, checker_id, expires_at
+                FROM maker_checker_approvals
+                WHERE 1=1
+                """);
+        boolean hasStatus = status != null && !status.isBlank();
+        boolean hasAction = actionType != null && !actionType.isBlank();
+        if (hasStatus) {
+            sql.append(" AND status = :status");
+        }
+        if (hasAction) {
+            sql.append(" AND action_type = :actionType");
+        }
+        sql.append(" ORDER BY created_at DESC LIMIT :limit");
+        var spec = jdbc.sql(sql.toString()).param("limit", clamped);
+        if (hasStatus) spec = spec.param("status", status.trim().toUpperCase());
+        if (hasAction) spec = spec.param("actionType", actionType.trim().toUpperCase());
+        return spec.query((rs, rowNum) -> new ApprovalDto(
+                rs.getObject("id", UUID.class),
+                rs.getString("action_type"),
+                rs.getString("target_id"),
+                rs.getString("status"),
+                rs.getObject("maker_id", UUID.class),
+                rs.getString("maker_reason"),
+                rs.getObject("checker_id", UUID.class),
+                rs.getTimestamp("expires_at").toInstant()))
+                .list();
     }
 
     @Transactional
@@ -115,6 +152,7 @@ public class MakerCheckerService {
         auditLog.record(makerId, "OPS", "APPROVAL_CREATED_" + actionType, targetType, targetId,
                 null, Map.of("approvalId", id.toString(), "status", "PENDING"),
                 makerReason, msdValueDate, now);
+        recordMetric(actionType, "CREATED");
         return new ApprovalDto(id, actionType, targetId, "PENDING", makerId, makerReason, null, expiresAt);
     }
 
@@ -174,6 +212,7 @@ public class MakerCheckerService {
                 row.targetType(), row.targetId(),
                 Map.of("status", "PENDING"), Map.of("status", newStatus),
                 checkerReason, msdValueDate, now);
+        recordMetric(row.actionType(), newStatus);
 
         if ("APPROVED".equals(newStatus)) {
             Consumer<ApprovalRecord> handler = approveHandlers.get(row.actionType());
@@ -186,27 +225,13 @@ public class MakerCheckerService {
                 row.makerId(), row.makerReason(), checkerId, row.expiresAt());
     }
 
-    @RestController
-    @RequestMapping("/api/v1/admin/approvals")
-    public static class ApprovalController {
-
-        public record DecideApprovalRequest(
-                @NotBlank @Pattern(regexp = "^(APPROVE|REJECT)$") String decision,
-                @NotBlank @Size(min = 10, max = 500) String reason
-        ) {}
-
-        private final MakerCheckerService service;
-        private final OwnershipGuard ownershipGuard;
-
-        public ApprovalController(MakerCheckerService service, OwnershipGuard ownershipGuard) {
-            this.service = service;
-            this.ownershipGuard = ownershipGuard;
-        }
-
-        @PostMapping("/{id}/decide")
-        public ApprovalDto decideApproval(@PathVariable UUID id, @Valid @RequestBody DecideApprovalRequest req) {
-            AuthPrincipal principal = ownershipGuard.requireAnyRole("OPS", "ADMIN");
-            return service.decide(id, principal.userId(), req.decision(), req.reason(), 0L);
+    private void recordMetric(String actionType, String decision) {
+        if (meterRegistry != null) {
+            Counter.builder("bom.maker.checker.events.total")
+                    .tag("action_type", actionType)
+                    .tag("decision", decision)
+                    .register(meterRegistry)
+                    .increment();
         }
     }
 }

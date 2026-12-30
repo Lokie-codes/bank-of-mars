@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty scope="context" name="SERVICE_NAME" source="spring.application.name" defaultValue="bank-of-mars-core"/>
+
+    <appender name="JSON_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="com.bankofmars.observability.StructuredJsonLogLayout">
+                <service>${SERVICE_NAME}</service>
+            </layout>
+        </encoder>
+    </appender>
+
+    <appender name="RING_BUFFER" class="com.bankofmars.observability.RingBufferLogAppender">
+        <service>${SERVICE_NAME}</service>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="JSON_STDOUT"/>
+        <appender-ref ref="RING_BUFFER"/>
+    </root>
+    <logger name="com.bankofmars" level="INFO"/>
+</configuration>

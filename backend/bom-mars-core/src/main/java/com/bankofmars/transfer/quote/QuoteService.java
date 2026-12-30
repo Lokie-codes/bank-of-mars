@@ -148,9 +148,30 @@ public class QuoteService {
                 departAt, arriveAt, expiresAt);
     }
 
+    private record QuoteRow(
+            UUID id,
+            UUID userId,
+            String direction,
+            String sourceCurrency,
+            String targetCurrency,
+            long amountMinor,
+            long feeMinor,
+            BigDecimal fxRate,
+            long settlementMinor,
+            String valueDate,
+            long msdValueDate,
+            boolean afterCutoff,
+            boolean conjunctionActive,
+            Integer lightTimeSeconds,
+            Instant estimatedDepartAt,
+            Instant estimatedArriveAt,
+            Instant expiresAt,
+            Timestamp consumedAt
+    ) {}
+
     public TransferQuoteDto requireAndConsumeQuote(UUID quoteId, UUID userId, TransferDirection expectedDir) {
         Instant now = clock.instant();
-        var maybe = jdbc.sql("""
+        QuoteRow r = jdbc.sql("""
                         SELECT id, user_id, direction, source_currency, target_currency,
                                amount_minor, fee_minor, fx_rate, settlement_minor,
                                value_date, msd_value_date, after_cutoff, conjunction_active,
@@ -161,40 +182,42 @@ public class QuoteService {
                         FOR UPDATE
                         """)
                 .param("id", quoteId)
-                .query((rs, rowNum) -> new Object[]{
-                        rs.getObject("id", UUID.class),
-                        rs.getObject("user_id", UUID.class),
-                        rs.getString("direction"),
-                        rs.getString("source_currency"),
-                        rs.getString("target_currency"),
-                        rs.getLong("amount_minor"),
-                        rs.getLong("fee_minor"),
-                        rs.getBigDecimal("fx_rate"),
-                        rs.getLong("settlement_minor"),
-                        rs.getDate("value_date").toLocalDate().toString(),
-                        rs.getLong("msd_value_date"),
-                        rs.getBoolean("after_cutoff"),
-                        rs.getBoolean("conjunction_active"),
-                        (Integer) rs.getObject("light_time_seconds"),
-                        rs.getTimestamp("estimated_depart_at") == null ? null : rs.getTimestamp("estimated_depart_at").toInstant(),
-                        rs.getTimestamp("estimated_arrive_at") == null ? null : rs.getTimestamp("estimated_arrive_at").toInstant(),
-                        rs.getTimestamp("expires_at").toInstant(),
-                        rs.getTimestamp("consumed_at")
+                .query((rs, rowNum) -> {
+                    Timestamp dep = rs.getTimestamp("estimated_depart_at");
+                    Timestamp arr = rs.getTimestamp("estimated_arrive_at");
+                    return new QuoteRow(
+                            rs.getObject("id", UUID.class),
+                            rs.getObject("user_id", UUID.class),
+                            rs.getString("direction"),
+                            rs.getString("source_currency"),
+                            rs.getString("target_currency"),
+                            rs.getLong("amount_minor"),
+                            rs.getLong("fee_minor"),
+                            rs.getBigDecimal("fx_rate"),
+                            rs.getLong("settlement_minor"),
+                            rs.getDate("value_date").toLocalDate().toString(),
+                            rs.getLong("msd_value_date"),
+                            rs.getBoolean("after_cutoff"),
+                            rs.getBoolean("conjunction_active"),
+                            (Integer) rs.getObject("light_time_seconds"),
+                            dep == null ? null : dep.toInstant(),
+                            arr == null ? null : arr.toInstant(),
+                            rs.getTimestamp("expires_at").toInstant(),
+                            rs.getTimestamp("consumed_at"));
                 })
-                .optional();
+                .optional()
+                .orElseThrow(() -> DomainException.notFound("Quote not found"));
 
-        Object[] r = maybe.orElseThrow(() -> DomainException.notFound("Quote not found"));
-        if (!userId.equals(r[1])) {
+        if (!userId.equals(r.userId())) {
             throw new DomainException(ErrorCode.FORBIDDEN, "Quote belongs to another user");
         }
-        if (!expectedDir.name().equals(r[2])) {
+        if (!expectedDir.name().equals(r.direction())) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Quote direction mismatch");
         }
-        if (r[17] != null) {
+        if (r.consumedAt() != null) {
             throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "Quote already consumed");
         }
-        Instant expiresAt = (Instant) r[16];
-        if (!expiresAt.isAfter(now)) {
+        if (!r.expiresAt().isAfter(now)) {
             throw new DomainException(ErrorCode.QUOTE_EXPIRED, "Quote has expired; please request a new quote");
         }
         jdbc.sql("UPDATE transfer_quotes SET consumed_at = :now WHERE id = :id")
@@ -203,10 +226,10 @@ public class QuoteService {
                 .update();
 
         return new TransferQuoteDto(
-                (UUID) r[0], (String) r[2], (String) r[3], (String) r[4],
-                (Long) r[5], (Long) r[6], Money.formatFxRate((BigDecimal) r[7]), (Long) r[8],
-                (String) r[9], (Long) r[10], (Boolean) r[11], (Boolean) r[12],
-                (Integer) r[13], (Instant) r[14], (Instant) r[15], expiresAt);
+                r.id(), r.direction(), r.sourceCurrency(), r.targetCurrency(),
+                r.amountMinor(), r.feeMinor(), Money.formatFxRate(r.fxRate()), r.settlementMinor(),
+                r.valueDate(), r.msdValueDate(), r.afterCutoff(), r.conjunctionActive(),
+                r.lightTimeSeconds(), r.estimatedDepartAt(), r.estimatedArriveAt(), r.expiresAt());
     }
 
     private BigDecimal lookupFxRate(Currency base, Currency quote) {

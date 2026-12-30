@@ -5,7 +5,7 @@
 - **Supersedes:** Baseline ADR-008 (moved from v1 to Phase 2 with hardened design)
 
 ## Context
-Baseline v1 scope committed a solo backend builder to virtual/physical cards, PAN tokenization, PIN hashing, simulated ATM hardware, offline card signing, KYC/OTP ceremonies, batch payroll, PDF exports, and a multi-persona React SPA. Moreover, the baseline offline ATM design had critical real-world flaws:
+Baseline v1 scope committed a solo backend builder to virtual/physical cards, PAN tokenization, PIN hashing, simulated ATM hardware, offline card signing, KYC/OTP ceremonies, batch payroll, and PDF exports. Moreover, the baseline offline ATM design had critical real-world flaws:
 - `offline_quotas` keyed by `UNIQUE (card_id, sol_date)` enabled **N× multi-ATM offline double-spend** during blackout.
 - `signed_payload` lacked algorithm, public key, nonce, and replay uniqueness, and `/atm/withdrawals` inherited short-lived user JWTs.
 - Martian dust storms, launch mass, dust fouling mechanical dispensers, and sealed O₂-habitat flammability make **paper banknotes & physical ATMs** economically upside-down compared to radiation-hardened **NFC / offline hardware cryptographic purses**.

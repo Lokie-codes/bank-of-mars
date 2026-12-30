@@ -1,0 +1,21 @@
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  endpoint:
+    health:
+      show-details: always
+
+bom:
+  demo:
+    seed-enabled: true
+  auth:
+    fail-closed-rate-limit: false
+    auth-rate-limit-per-minute: 600
+    money-rate-limit-per-minute: 1200
+  tracing:
+    sampling-probability: 1.0
+
+logging:
+  level:
+    com.bankofmars: DEBUG

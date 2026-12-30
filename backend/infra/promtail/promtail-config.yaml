@@ -1,0 +1,148 @@
+# Grafana Promtail configuration for Bank of Mars.
+# Scrapes Docker container logs for all bom-* services, parses Docker JSON log envelopes,
+# and extracts structured JSON application log fields:
+#   level, logger, service, thread, message, traceId, spanId, transferId, userId, colonyCode, exception
+#
+# Cardinality discipline:
+#   - Indexed labels (low cardinality): container, service, level, colonyCode, env
+#   - Structured metadata (high cardinality, searchable without index blow-up):
+#     traceId, spanId, transferId, userId, logger, thread
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+  log_level: info
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+    batchwait: 1s
+    batchsize: 1048576
+    timeout: 10s
+
+scrape_configs:
+  - job_name: docker-bom-containers
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: name
+            values: ["bom-.*"]
+
+    relabel_configs:
+      # Strip leading slash from container name (e.g. /bom-mars-app -> bom-mars-app)
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: "container"
+
+      # Derive default service name before JSON parsing overrides it for Spring Boot apps
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/bom-(.*)"
+        target_label: "service"
+
+      # Carry Docker Compose service name if present
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
+        target_label: "compose_service"
+
+      # Environment label (defaults to local/compose; override via container label bom.env)
+      - source_labels: ["__meta_docker_container_label_bom_env"]
+        regex: "(.+)"
+        target_label: "env"
+
+      - source_labels: ["__meta_docker_container_label_bom_env"]
+        regex: "^$"
+        replacement: "local"
+        target_label: "env"
+
+      - source_labels: ["__meta_docker_container_log_stream"]
+        target_label: "stream"
+
+    pipeline_stages:
+      # Unwrap Docker json-file log driver envelope
+      - docker: {}
+
+      # Parse Bank of Mars structured JSON log lines (gracefully no-ops on plain-text logs)
+      - json:
+          drop_malformed: false
+          expressions:
+            timestamp: timestamp
+            ts_alt: '"@timestamp"'
+            level: level
+            logger: logger
+            logger_alt: logger_name
+            service: service
+            thread: thread
+            thread_alt: thread_name
+            message: message
+            traceId: traceId
+            trace_id_alt: trace_id
+            spanId: spanId
+            span_id_alt: span_id
+            transferId: transferId
+            transfer_id_alt: transfer_id
+            userId: userId
+            user_id_alt: user_id
+            colonyCode: colonyCode
+            colony_code_alt: colony_code
+            exception: exception
+
+      # Coalesce camelCase / snake_case variants via templates
+      - template:
+          source: norm_ts
+          template: '{{ if .timestamp }}{{ .timestamp }}{{ else }}{{ .ts_alt }}{{ end }}'
+      - template:
+          source: norm_logger
+          template: '{{ if .logger }}{{ .logger }}{{ else }}{{ .logger_alt }}{{ end }}'
+      - template:
+          source: norm_thread
+          template: '{{ if .thread }}{{ .thread }}{{ else }}{{ .thread_alt }}{{ end }}'
+      - template:
+          source: norm_traceId
+          template: '{{ if .traceId }}{{ .traceId }}{{ else }}{{ .trace_id_alt }}{{ end }}'
+      - template:
+          source: norm_spanId
+          template: '{{ if .spanId }}{{ .spanId }}{{ else }}{{ .span_id_alt }}{{ end }}'
+      - template:
+          source: norm_transferId
+          template: '{{ if .transferId }}{{ .transferId }}{{ else }}{{ .transfer_id_alt }}{{ end }}'
+      - template:
+          source: norm_userId
+          template: '{{ if .userId }}{{ .userId }}{{ else }}{{ .user_id_alt }}{{ end }}'
+      - template:
+          source: norm_colonyCode
+          template: '{{ if .colonyCode }}{{ .colonyCode }}{{ else }}{{ .colony_code_alt }}{{ end }}'
+      - template:
+          source: norm_level
+          template: '{{ if .level }}{{ ToUpper .level }}{{ end }}'
+
+      # Promote only low-cardinality fields to Loki stream labels
+      - labels:
+          level: norm_level
+          service:
+          colonyCode: norm_colonyCode
+
+      # Attach high-cardinality correlation fields as Loki 3.x structured metadata
+      - structured_metadata:
+          traceId: norm_traceId
+          spanId: norm_spanId
+          transferId: norm_transferId
+          userId: norm_userId
+          logger: norm_logger
+          thread: norm_thread
+          exception:
+
+      # Use application timestamp when present (RFC3339Nano)
+      - timestamp:
+          source: norm_ts
+          format: RFC3339Nano
+          fallback_formats:
+            - RFC3339
+            - "2006-01-02 15:04:05.000"
+          action_on_failure: skip
+
+      # Drop noisy empty health-check lines from Spring/Nginx if desired (keep errors/warnings)
+      - match:
+          selector: '{service=~"bank-of-mars.*"} |~ "actuator/health/(liveness|readiness)"'
+          action: drop

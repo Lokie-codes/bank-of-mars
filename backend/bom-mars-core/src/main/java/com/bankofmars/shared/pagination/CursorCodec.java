@@ -30,6 +30,7 @@ public final class CursorCodec {
     private static final int CHECKSUM_BYTES = 8;
     private static final String SEQUENCE_PREFIX = "s";
     private static final String COMPOSITE_PREFIX = "c";
+    private static final String QUEUE_PREFIX = "q";
     private static final char DELIMITER = ':';
 
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
@@ -93,6 +94,38 @@ public final class CursorCodec {
         }
 
         return new CompositeCursor(timestamp, id);
+    }
+
+    public static String encodeQueueCursor(int priority, Instant nextRetryAt, long messageSeq) {
+        Objects.requireNonNull(nextRetryAt, "nextRetryAt must not be null");
+        String payload = QUEUE_PREFIX
+                + DELIMITER + priority
+                + DELIMITER + nextRetryAt.getEpochSecond()
+                + DELIMITER + nextRetryAt.getNano()
+                + DELIMITER + messageSeq;
+        return encodeWithChecksum(payload);
+    }
+
+    public static QueueCursor decodeQueueCursor(String cursor) {
+        String payload = decodeAndVerify(cursor);
+        String[] parts = payload.split(String.valueOf(DELIMITER), -1);
+        if (parts.length != 5 || !QUEUE_PREFIX.equals(parts[0])) {
+            throw new IllegalArgumentException("Malformed queue cursor");
+        }
+        int priority = parseCanonicalInt(parts[1], "priority");
+        long epochSecond = parseCanonicalLong(parts[2], "epochSecond");
+        int nano = parseCanonicalInt(parts[3], "nano");
+        if (nano < 0 || nano > 999_999_999) {
+            throw new IllegalArgumentException("Malformed queue cursor: nano out of range");
+        }
+        final Instant nextRetryAt;
+        try {
+            nextRetryAt = Instant.ofEpochSecond(epochSecond, nano);
+        } catch (DateTimeException | ArithmeticException ex) {
+            throw new IllegalArgumentException("Malformed queue cursor: invalid timestamp", ex);
+        }
+        long messageSeq = parseCanonicalLong(parts[4], "messageSeq");
+        return new QueueCursor(priority, nextRetryAt, messageSeq);
     }
 
     private static String encodeWithChecksum(String payload) {
@@ -210,6 +243,16 @@ public final class CursorCodec {
         public CompositeCursor {
             Objects.requireNonNull(timestamp, "timestamp must not be null");
             Objects.requireNonNull(id, "id must not be null");
+        }
+    }
+
+    /**
+     * Decoded keyset cursor for {@code earth_settlements} queue ordering
+     * ({@code priority ASC, next_retry_at ASC, message_seq ASC}).
+     */
+    public record QueueCursor(int priority, Instant nextRetryAt, long messageSeq) {
+        public QueueCursor {
+            Objects.requireNonNull(nextRetryAt, "nextRetryAt must not be null");
         }
     }
 }

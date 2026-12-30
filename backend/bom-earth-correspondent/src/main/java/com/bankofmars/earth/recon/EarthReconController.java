@@ -1,6 +1,8 @@
 package com.bankofmars.earth.recon;
 
 import com.bankofmars.earth.ledger.EarthLedgerService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/internal/recon")
+@Tag(name = "Reconciliation", description = "Gross Earth correspondent clearing balances for bilateral reconciliation")
 public class EarthReconController {
 
     public record EarthReconSnapshotResponse(
@@ -40,6 +43,7 @@ public class EarthReconController {
     }
 
     @GetMapping("/snapshot")
+    @Operation(summary = "Get gross Earth clearing balance snapshot (never netted)")
     public EarthReconSnapshotResponse snapshot() {
         Instant now = Instant.now();
         long clrOut = earthLedger.balanceOf("EARTH-MARS-CLR-OUT");

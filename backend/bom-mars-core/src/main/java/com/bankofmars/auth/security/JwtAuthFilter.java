@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -29,6 +30,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        String prevUserId = MDC.get("userId");
+        boolean setUserId = false;
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7).trim();
             if (!token.isEmpty()) {
@@ -40,11 +43,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     AuthPrincipal principal = new AuthPrincipal(claims.userId(), claims.roles());
                     var authentication = new UsernamePasswordAuthenticationToken(principal, null, authorities);
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                    MDC.put("userId", claims.userId().toString());
+                    setUserId = true;
                 } catch (DomainException ex) {
                     SecurityContextHolder.clearContext();
                 }
             }
         }
-        filterChain.doFilter(request, response);
+        try {
+            filterChain.doFilter(request, response);
+        } finally {
+            if (setUserId) {
+                if (prevUserId == null) {
+                    MDC.remove("userId");
+                } else {
+                    MDC.put("userId", prevUserId);
+                }
+            }
+        }
     }
 }
