@@ -31,8 +31,8 @@ It pairs a **Java 21 / Spring Boot 3.4.5** modular banking backend (`backend/`) 
 
 | Area | State | Verified Output |
 |---|---|---|
-| Backend (`bom-mars-core`, `bom-earth-correspondent`, `bom-wire-contract`) | **Implemented & verified** | `mvn verify -Pit -B` → **294 passed, 0 failed, 0 skipped** (`StressBenchmarkHarnessIT` excluded from default/CI verification runs to avoid noisy shared-runner benchmarks) |
-| Frontend Portal (`frontend/`) | **Implemented & verified** | `typecheck` `0` · `lint` `0` · `build` `0` · **32/32 Vitest passed** (13 files) · **Live Chrome Playwright E2E passed** (0 console/HTTP/page errors) |
+| Backend (`bom-mars-core`, `bom-earth-correspondent`, `bom-wire-contract`) | **Implemented & verified** | `mvn test -B` → **281 passed, 0 failed, 0 skipped** (unit, `jqwik`, ArchUnit) · prior `mvn verify -Pit -B` baseline: **294 passed** (`StressBenchmarkHarnessIT` excluded from default/CI verification runs to avoid noisy shared-runner benchmarks) |
+| Frontend Portal (`frontend/`) | **Implemented & verified** | `typecheck` `0` · `lint` `0` · `build` `0` (non-demo & demo) · **44/44 Vitest passed** (14 files) · **Live Chrome Playwright E2E passed** (0 console/HTTP/page errors) |
 | OpenAPI Contract ([docs/api/openapi.yaml](docs/api/openapi.yaml)) | **v2.2.0** | **49 paths, 53 operations** · spec is **OpenAPI `3.0.3`** · Spectral lint exit `0` (`0` errors) · runtime Swagger UI renders **OAS `3.1`** via `springdoc 2.8.6` (Mars: `50` paths, Earth: `3` paths) |
 | Observability (`backend/infra/`) | **Configured & live-captured** | **5 Grafana dashboards (69 visualization panels, 22 layout rows)**, **20 Prometheus alerts**, Loki 3.3.2 + Promtail + Tempo 2.6.1 (**`6/6` Prometheus targets `UP`**) |
 | Live Demo Deployment | **Deployed (Vercel)** | [https://bank-of-mars-demo.vercel.app](https://bank-of-mars-demo.vercel.app) (`VITE_DEMO_MODE=true` static SPA; all deep links verified HTTP `200`) |
