@@ -128,7 +128,7 @@ export function PublicStatusPage() {
                   Gross In-Flight (M → E)
                 </span>
                 <span className="font-mono text-mono-md tabular-nums text-on-surface">
-                  {formatMinor(status.data.reconciliation.inFlightM2eMinor, 'MRS')}
+                  {formatMinor(status.data.reconciliation.inFlightM2eMinor, 'UNI')}
                 </span>
               </div>
               <div className="flex flex-col gap-1">
@@ -144,7 +144,7 @@ export function PublicStatusPage() {
                   Unreconciled Suspense
                 </span>
                 <span className="font-mono text-mono-md tabular-nums text-on-surface">
-                  {formatMinor(status.data.reconciliation.unreconciledSuspenseMinor, 'MRS')}
+                  {formatMinor(status.data.reconciliation.unreconciledSuspenseMinor, 'UNI')}
                 </span>
                 <span className="font-mono text-mono-sm text-on-surface-variant">
                   As of MSD {status.data.reconciliation.asOfMarsMsd} · lag {status.data.reconciliation.lagSols} sols

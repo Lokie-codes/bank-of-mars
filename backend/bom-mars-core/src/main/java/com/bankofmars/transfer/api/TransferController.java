@@ -51,8 +51,8 @@ public class TransferController {
 
     public record QuoteRequest(
             @NotBlank @Pattern(regexp = "^(MARS_TO_MARS|MARS_TO_EARTH|EARTH_TO_MARS)$") String direction,
-            @NotBlank @Pattern(regexp = "^(MRS|USD|GBP)$") String sourceCurrency,
-            @NotBlank @Pattern(regexp = "^(MRS|USD|GBP)$") String targetCurrency,
+            @NotBlank @Pattern(regexp = "^(UNI|USD|GBP)$") String sourceCurrency,
+            @NotBlank @Pattern(regexp = "^(UNI|USD|GBP)$") String targetCurrency,
             @Min(1) long amountMinor
     ) {}
 
@@ -60,7 +60,7 @@ public class TransferController {
             @NotNull UUID fromAccountId,
             @NotNull UUID toAccountId,
             @Min(1) long amountMinor,
-            @NotBlank @Pattern(regexp = "^MRS$") String currency,
+            @NotBlank @Pattern(regexp = "^UNI$") String currency,
             @Size(max = 280) String note
     ) {}
 
@@ -69,7 +69,7 @@ public class TransferController {
             @NotBlank @Size(min = 8, max = 128) String toEarthAccountToken,
             @NotNull UUID quoteId,
             @Min(1) long amountMinor,
-            @NotBlank @Pattern(regexp = "^MRS$") String currency,
+            @NotBlank @Pattern(regexp = "^UNI$") String currency,
             @Size(max = 280) String note
     ) {}
 
@@ -78,7 +78,7 @@ public class TransferController {
             @NotNull UUID toAccountId,
             @NotNull UUID quoteId,
             @Min(1) long amountMinor,
-            @NotBlank @Pattern(regexp = "^(USD|GBP|MRS)$") String currency,
+            @NotBlank @Pattern(regexp = "^(USD|GBP|UNI)$") String currency,
             @Size(max = 280) String note
     ) {}
 
@@ -165,7 +165,7 @@ public class TransferController {
     @PostMapping(value = "/transfers/earth-to-mars", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Queue Earth-to-Mars interplanetary transfer",
-            description = "Returns 202 Accepted, books gross EARTH_CLEARING_IN, and converts USD/GBP funding instruments to MRS using the locked quote. Requires Idempotency-Key.")
+            description = "Returns 202 Accepted, books gross EARTH_CLEARING_IN, and converts USD/GBP funding instruments to UNI using the locked quote. Requires Idempotency-Key.")
     @ApiResponse(responseCode = "202", description = "Transfer queued (or idempotently replayed)")
     @ApiResponse(responseCode = "409", description = "Idempotency conflict or in progress")
     @ApiResponse(responseCode = "422", description = "Expired quote or sanctions hold")

@@ -13,7 +13,7 @@ describe('BondsPage (Phase 2 preview)', () => {
       </ToastProvider>,
     );
 
-    expect(screen.getByText('64,500.00 MRS')).toBeInTheDocument();
+    expect(screen.getByText('64,500.00 UNI')).toBeInTheDocument();
     const subscribeButtons = screen.getAllByRole('button', { name: 'Subscribe Tranche' });
     await user.click(subscribeButtons[0]!);
 
@@ -22,6 +22,6 @@ describe('BondsPage (Phase 2 preview)', () => {
     await user.type(input, '5500.00');
     await user.click(screen.getByRole('button', { name: 'Confirm Subscription' }));
 
-    expect(screen.getByText('70,000.00 MRS')).toBeInTheDocument();
+    expect(screen.getByText('70,000.00 UNI')).toBeInTheDocument();
   });
 });

@@ -30,7 +30,7 @@ public class OpenApiConfig {
                                 Dual-planet core banking modular monolith (Mars Core).
 
                                 **Key API Guarantees:**
-                                - **Money:** flat integer minor units (`MRS` non-ISO 4217 ticker; 1 MRS = 100 cents), 8dp FX strings.
+                                - **Money:** flat integer minor units (`UNI` non-ISO 4217 ticker; 1 UNI = 100 cents), 8dp FX strings.
                                 - **Idempotency:** user-scoped `Idempotency-Key` (30-day TTL) enforced on transfer, cancel, reverse, and DLQ replay POSTs.
                                 - **Pagination:** opaque Base64URL keyset cursors (with truncated SHA-256 integrity tag) on accounts, ledgers, transfers, queues, and audit trails.
                                 - **Caching:** weak `ETag` + `If-None-Match` (`304 Not Modified`) on `/api/v1/status` and `/api/v1/earth-link/conjunction`.

@@ -35,21 +35,21 @@ let seqCounter = 9185;
 let demoAccounts: Account[] = [
   {
     id: '11111111-1111-4111-8111-111111111102',
-    accountNumber: 'MRS-GALE-DEMO-0002',
+    accountNumber: 'UNI-GALE-DEMO-0002',
     type: 'SAVINGS',
     accountClass: 'LIABILITY',
     normalSide: 'CREDIT',
-    currency: 'MRS',
+    currency: 'UNI',
     status: 'ACTIVE',
     balanceMinor: 10_000_000,
   },
   {
     id: '11111111-1111-4111-8111-111111111101',
-    accountNumber: 'MRS-GALE-DEMO-0001',
+    accountNumber: 'UNI-GALE-DEMO-0001',
     type: 'CHECKING',
     accountClass: 'LIABILITY',
     normalSide: 'CREDIT',
-    currency: 'MRS',
+    currency: 'UNI',
     status: 'ACTIVE',
     balanceMinor: 2_500_000,
   },
@@ -74,7 +74,7 @@ let demoTransfers: Transfer[] = [
     toEarthMasked: 'CH93-****-5295-7',
     amountMinor: 450_000,
     feeMinor: 150,
-    currency: 'MRS',
+    currency: 'UNI',
     settlementAmountMinor: 450_000,
     settlementCurrency: 'USD',
     fxRate: '1.00000000',
@@ -97,9 +97,9 @@ let demoTransfers: Transfer[] = [
     toAccountId: '11111111-1111-4111-8111-111111111101',
     amountMinor: 125_000,
     feeMinor: 50,
-    currency: 'MRS',
+    currency: 'UNI',
     settlementAmountMinor: 125_000,
-    settlementCurrency: 'MRS',
+    settlementCurrency: 'UNI',
     fxRate: '1.00000000',
     valueDate: new Date().toISOString().slice(0, 10),
     msdValueDate: Math.floor(calcMsd()),
@@ -117,7 +117,7 @@ const demoLedger: Record<string, LedgerEntry[]> = {
       sourceType: 'ISSUANCE',
       side: 'CREDIT',
       amountMinor: 10_000_000,
-      currency: 'MRS',
+      currency: 'UNI',
       valueDate: new Date().toISOString().slice(0, 10),
       msdValueDate: Math.floor(calcMsd()),
       createdAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
@@ -131,7 +131,7 @@ const demoLedger: Record<string, LedgerEntry[]> = {
       sourceType: 'ISSUANCE',
       side: 'CREDIT',
       amountMinor: 2_500_000,
-      currency: 'MRS',
+      currency: 'UNI',
       valueDate: new Date().toISOString().slice(0, 10),
       msdValueDate: Math.floor(calcMsd()),
       createdAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
@@ -292,11 +292,11 @@ export async function handleDemoRequest<T>(
     const req = body as { type: 'CHECKING' | 'SAVINGS' };
     const created: Account = {
       id: makeUuid(),
-      accountNumber: `MRS-GALE-DEMO-000${demoAccounts.length + 1}`,
+      accountNumber: `UNI-GALE-DEMO-000${demoAccounts.length + 1}`,
       type: req.type,
       accountClass: 'LIABILITY',
       normalSide: 'CREDIT',
-      currency: 'MRS',
+      currency: 'UNI',
       status: 'ACTIVE',
       balanceMinor: 0,
     };
@@ -326,7 +326,7 @@ export async function handleDemoRequest<T>(
 
   // Quotes & Transfers
   if (method === 'POST' && cleanPath === '/transfers/quote') {
-    const req = body as { direction: Transfer['direction']; sourceCurrency: 'MRS' | 'USD' | 'GBP'; targetCurrency: 'MRS' | 'USD' | 'GBP'; amountMinor: number };
+    const req = body as { direction: Transfer['direction']; sourceCurrency: 'UNI' | 'USD' | 'GBP'; targetCurrency: 'UNI' | 'USD' | 'GBP'; amountMinor: number };
     const fxRate =
       req.sourceCurrency === 'GBP' && req.targetCurrency !== 'GBP'
         ? '1.27000000'
@@ -378,7 +378,7 @@ export async function handleDemoRequest<T>(
     return updated as T;
   }
   if (method === 'POST' && (cleanPath === '/transfers' || cleanPath === '/transfers/earth' || cleanPath === '/transfers/earth-to-mars')) {
-    const req = body as { fromAccountId?: string; toAccountId?: string; toEarthAccountToken?: string; quoteId?: string; amountMinor: number; currency: 'MRS' | 'USD' | 'GBP' };
+    const req = body as { fromAccountId?: string; toAccountId?: string; toEarthAccountToken?: string; quoteId?: string; amountMinor: number; currency: 'UNI' | 'USD' | 'GBP' };
     const isM2M = cleanPath === '/transfers';
     const isE2M = cleanPath === '/transfers/earth-to-mars';
     const quote = req.quoteId ? demoQuotes.get(req.quoteId) : undefined;
@@ -400,7 +400,7 @@ export async function handleDemoRequest<T>(
         sourceType: isM2M ? 'M2M_TRANSFER' : 'M2E_HOLD',
         side: 'DEBIT',
         amountMinor: totalDebit,
-        currency: 'MRS',
+        currency: 'UNI',
         valueDate: new Date().toISOString().slice(0, 10),
         msdValueDate: Math.floor(msd),
         createdAt: nowIso(),
@@ -426,7 +426,7 @@ export async function handleDemoRequest<T>(
       feeMinor,
       currency: req.currency,
       settlementAmountMinor: quote?.settlementMinor ?? req.amountMinor,
-      settlementCurrency: quote?.targetCurrency ?? 'MRS',
+      settlementCurrency: quote?.targetCurrency ?? 'UNI',
       fxRate: quote?.fxRate ?? '1.00000000',
       valueDate: new Date().toISOString().slice(0, 10),
       msdValueDate: Math.floor(msd),

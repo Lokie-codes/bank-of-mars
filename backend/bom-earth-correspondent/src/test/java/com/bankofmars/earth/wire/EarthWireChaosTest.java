@@ -97,7 +97,7 @@ class EarthWireChaosTest {
                 .distanceKm(146_460_000L)
                 .modelledOwltMs(488_540)
                 .amountMinor(10_000L)
-                .currency("MRS")
+                .currency("UNI")
                 .settlementCurrency("USD")
                 .fxRate("1.00000000")
                 .toEarthAccountRef("tok_ext_1234")

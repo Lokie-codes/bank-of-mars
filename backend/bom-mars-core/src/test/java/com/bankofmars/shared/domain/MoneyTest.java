@@ -25,9 +25,9 @@ class MoneyTest {
 
     @Test
     void zeroAndSignPredicatesWork() {
-        Money zero = Money.zero(Currency.MRS);
-        Money positive = Money.ofMinor(1L, Currency.MRS);
-        Money negative = Money.ofMinor(-1L, Currency.MRS);
+        Money zero = Money.zero(Currency.UNI);
+        Money positive = Money.ofMinor(1L, Currency.UNI);
+        Money negative = Money.ofMinor(-1L, Currency.UNI);
 
         assertTrue(zero.isZero());
         assertFalse(zero.isPositive());
@@ -44,21 +44,21 @@ class MoneyTest {
 
     @Test
     void addSubtractNegateAndAbsWork() {
-        Money a = Money.ofMinor(15050L, Currency.MRS);
-        Money b = Money.ofMinor(50L, Currency.MRS);
+        Money a = Money.ofMinor(15050L, Currency.UNI);
+        Money b = Money.ofMinor(50L, Currency.UNI);
 
-        assertEquals(Money.ofMinor(15100L, Currency.MRS), a.add(b));
-        assertEquals(Money.ofMinor(15000L, Currency.MRS), a.subtract(b));
-        assertEquals(Money.ofMinor(-15050L, Currency.MRS), a.negate());
-        assertEquals(Money.ofMinor(15050L, Currency.MRS), a.negate().abs());
+        assertEquals(Money.ofMinor(15100L, Currency.UNI), a.add(b));
+        assertEquals(Money.ofMinor(15000L, Currency.UNI), a.subtract(b));
+        assertEquals(Money.ofMinor(-15050L, Currency.UNI), a.negate());
+        assertEquals(Money.ofMinor(15050L, Currency.UNI), a.negate().abs());
         assertEquals(a, a.abs());
     }
 
     @Test
     void arithmeticDetectsLongOverflow() {
-        Money max = Money.ofMinor(Long.MAX_VALUE, Currency.MRS);
-        Money min = Money.ofMinor(Long.MIN_VALUE, Currency.MRS);
-        Money one = Money.ofMinor(1L, Currency.MRS);
+        Money max = Money.ofMinor(Long.MAX_VALUE, Currency.UNI);
+        Money min = Money.ofMinor(Long.MIN_VALUE, Currency.UNI);
+        Money one = Money.ofMinor(1L, Currency.UNI);
 
         assertThrows(ArithmeticException.class, () -> max.add(one));
         assertThrows(ArithmeticException.class, () -> min.subtract(one));
@@ -77,10 +77,10 @@ class MoneyTest {
 
     @Test
     void requireSameCurrencyRejectsMismatchAndNull() {
-        Money mrs = Money.ofMinor(100L, Currency.MRS);
+        Money mrs = Money.ofMinor(100L, Currency.UNI);
         Money usd = Money.ofMinor(100L, Currency.USD);
 
-        mrs.requireSameCurrency(Money.ofMinor(200L, Currency.MRS));
+        mrs.requireSameCurrency(Money.ofMinor(200L, Currency.UNI));
         assertThrows(IllegalArgumentException.class, () -> mrs.requireSameCurrency(usd));
         assertThrows(IllegalArgumentException.class, () -> mrs.add(usd));
         assertThrows(IllegalArgumentException.class, () -> mrs.subtract(usd));
@@ -89,17 +89,17 @@ class MoneyTest {
 
     @ParameterizedTest
     @CsvSource({
-        "0, MRS, MRS 0.00",
-        "1, MRS, MRS 0.01",
-        "9, MRS, MRS 0.09",
-        "10, MRS, MRS 0.10",
-        "100, MRS, MRS 1.00",
-        "15000, MRS, MRS 150.00",
-        "-1, MRS, MRS -0.01",
-        "-5, MRS, MRS -0.05",
+        "0, UNI, UNI 0.00",
+        "1, UNI, UNI 0.01",
+        "9, UNI, UNI 0.09",
+        "10, UNI, UNI 0.10",
+        "100, UNI, UNI 1.00",
+        "15000, UNI, UNI 150.00",
+        "-1, UNI, UNI -0.01",
+        "-5, UNI, UNI -0.05",
         "-15000, USD, USD -150.00",
         "9223372036854775807, GBP, GBP 92233720368547758.07",
-        "-9223372036854775808, MRS, MRS -92233720368547758.08"
+        "-9223372036854775808, UNI, UNI -92233720368547758.08"
     })
     void formatDisplayMatchesCanonicalFormatAndHandlesBounds(long minor, Currency currency, String expected) {
         assertEquals(expected, Money.ofMinor(minor, currency).formatDisplay());
@@ -110,7 +110,7 @@ class MoneyTest {
         Locale previous = Locale.getDefault();
         try {
             Locale.setDefault(Locale.GERMANY);
-            assertEquals("MRS 150.00", Money.ofMinor(15000L, Currency.MRS).formatDisplay());
+            assertEquals("UNI 150.00", Money.ofMinor(15000L, Currency.UNI).formatDisplay());
             assertEquals("1.27000000", Money.formatFxRate(new BigDecimal("1.27")));
         } finally {
             Locale.setDefault(previous);

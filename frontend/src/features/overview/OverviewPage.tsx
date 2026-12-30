@@ -14,7 +14,7 @@ import { EmptyState, Skeleton } from '@/components/ui/Misc';
 import { Table, TableBody, TableContainer, TableHead, Td, Th, Tr } from '@/components/ui/Table';
 import { useToast } from '@/components/ui/Toast';
 import { buildCsv, downloadCsv } from '@/lib/csvExport';
-import { formatMinor, sumAccountsInMrsIndicative } from '@/lib/money';
+import { formatMinor, sumAccountsInUniIndicative } from '@/lib/money';
 import { formatMsdTimestamp } from '@/lib/marsTime';
 import { OpenAccountModal } from '@/features/accounts/OpenAccountModal';
 import { TransferJourneyDrawer } from '@/features/transfers/TransferJourneyDrawer';
@@ -51,7 +51,7 @@ export function OverviewPage() {
   const recentFive = transfers.slice(0, 5);
   const inFlightQueue = transfers.filter((t) => !isTerminalStatus(t.status)).slice(0, 4);
 
-  const totalMrsMinor = sumAccountsInMrsIndicative(accounts);
+  const totalUniMinor = sumAccountsInUniIndicative(accounts);
 
   async function handleExportSolStatement() {
     const primary = accounts[0];
@@ -101,15 +101,15 @@ export function OverviewPage() {
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h1 className="font-display text-display-lg-mobile sm:text-display-lg tabular-nums text-on-surface whitespace-nowrap">
-                {formatMinor(totalMrsMinor, 'MRS')}
+                {formatMinor(totalUniMinor, 'UNI')}
               </h1>
               <span className="font-mono text-mono-md tabular-nums text-secondary whitespace-nowrap">
-                ≈ {formatMinor(totalMrsMinor, 'USD', { showSymbol: true })}
+                ≈ {formatMinor(totalUniMinor, 'USD', { showSymbol: true })}
               </span>
             </div>
           )}
           <p className="font-body text-body-md text-on-surface-variant">
-            Meridianis Planitia Reserve · Custodied under Martian Sovereign Charter 04 (1 MRS = 1.00 USD peg).
+            Meridianis Planitia Reserve · Custodied under Martian Sovereign Charter 04 (1 UNI = 1.00 USD peg).
           </p>
         </div>
 
@@ -163,8 +163,8 @@ export function OverviewPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-title text-title-md text-on-surface truncate">
-                      {acc.currency === 'MRS'
-                        ? 'Martian Ares (MRS)'
+                      {acc.currency === 'UNI'
+                        ? 'Universal Credit (UNI)'
                         : acc.currency === 'USD'
                           ? 'Earth USD (USD)'
                           : 'British Pound (GBP)'}
@@ -182,7 +182,7 @@ export function OverviewPage() {
                   <span className="font-mono text-mono-lg tabular-nums text-on-surface whitespace-nowrap">
                     {formatMinor(acc.balanceMinor, acc.currency, {
                       showCode: false,
-                      showSymbol: acc.currency !== 'MRS',
+                      showSymbol: acc.currency !== 'UNI',
                     })}
                   </span>
                   <span className="font-mono text-mono-sm text-on-surface-variant">

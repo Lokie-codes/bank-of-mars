@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Closes gross interplanetary clearing obligations upon verified Earth ACK (ADR-004, ADR-009):
- * - M2E: DR EARTH_CLEARING_OUT / CR RESERVE_BACKING_MRS -> SETTLED
+ * - M2E: DR EARTH_CLEARING_OUT / CR RESERVE_BACKING_UNI -> SETTLED
  * - E2M: DR EARTH_CLEARING_IN  / CR Recipient CHECKING -> SETTLED
  * Idempotent: duplicate ACK for an already-SETTLED row is a clean no-op.
  */
@@ -128,20 +128,20 @@ public class SettlementAckService {
         ValueDate vd = new ValueDate(cutoff.earthValueDate(), msdValueDate, cutoff.cutoffRuleVersion());
 
         if ("MARS_TO_EARTH".equals(direction)) {
-            // Close gross EARTH_CLEARING_OUT against RESERVE_BACKING_MRS (ADR-004)
+            // Close gross EARTH_CLEARING_OUT against RESERVE_BACKING_UNI (ADR-004)
             UUID clrOut = systemAccounts.resolveShardedAccountId(
-                    "MRS-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "MRS", transferId);
-            UUID reserveMrs = systemAccounts.resolveSystemAccountId("RESERVE_BACKING_MRS", "MRS");
+                    "UNI-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "UNI", transferId);
+            UUID reserveUni = systemAccounts.resolveSystemAccountId("RESERVE_BACKING_UNI", "UNI");
             journalPoster.postJournal(UUID.randomUUID(), transferId, "TRANSFER", settlementId, vd, now, List.of(
-                    new JournalLeg(clrOut, LedgerSide.DEBIT, amountMinor, Currency.MRS),
-                    new JournalLeg(reserveMrs, LedgerSide.CREDIT, amountMinor, Currency.MRS)));
+                    new JournalLeg(clrOut, LedgerSide.DEBIT, amountMinor, Currency.UNI),
+                    new JournalLeg(reserveUni, LedgerSide.CREDIT, amountMinor, Currency.UNI)));
         } else if ("EARTH_TO_MARS".equals(direction) && toAccountId != null) {
             long creditMinor = settlementMinor != null ? settlementMinor : amountMinor;
             UUID clrIn = systemAccounts.resolveShardedAccountId(
-                    "MRS-SYS-EARTH-CLR-IN", "EARTH_CLEARING_IN", "MRS", transferId);
+                    "UNI-SYS-EARTH-CLR-IN", "EARTH_CLEARING_IN", "UNI", transferId);
             journalPoster.postJournal(UUID.randomUUID(), transferId, "TRANSFER", settlementId, vd, now, List.of(
-                    new JournalLeg(clrIn, LedgerSide.DEBIT, creditMinor, Currency.MRS),
-                    new JournalLeg(toAccountId, LedgerSide.CREDIT, creditMinor, Currency.MRS)));
+                    new JournalLeg(clrIn, LedgerSide.DEBIT, creditMinor, Currency.UNI),
+                    new JournalLeg(toAccountId, LedgerSide.CREDIT, creditMinor, Currency.UNI)));
         }
 
         jdbc.sql("""

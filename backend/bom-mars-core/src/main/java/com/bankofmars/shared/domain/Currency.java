@@ -3,11 +3,11 @@ package com.bankofmars.shared.domain;
 /**
  * Supported ledger and settlement currencies (ADR-001).
  *
- * <p>{@link #MRS} (Ares) is an explicit <strong>non-ISO 4217</strong> private ticker
- * (1 MRS = 100 cents). {@link #USD} and {@link #GBP} are official ISO 4217 codes.
+ * <p>{@link #UNI} (Universal Credit) is an explicit <strong>non-ISO 4217</strong> private ticker
+ * (1 UNI = 100 cents). {@link #USD} and {@link #GBP} are official ISO 4217 codes.
  */
 public enum Currency {
-    MRS("Ares", false, 2),
+    UNI("Universal Credit", false, 2),
     USD("US Dollar", true, 2),
     GBP("British Pound", true, 2);
 

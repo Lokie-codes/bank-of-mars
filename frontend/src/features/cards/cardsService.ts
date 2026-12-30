@@ -39,8 +39,8 @@ export const INITIAL_CARDS_SNAPSHOT: CardsSnapshot = {
   expiry: '08/2089',
   cardholderName: 'MARS RESIDENT',
   cycleClosesSol: 'MSD 60820',
-  usedCreditMinor: 418_050n, // 4,180.50 MRS
-  limitCreditMinor: 2_500_000n, // 25,000.00 MRS
+  usedCreditMinor: 418_050n, // 4,180.50 UNI
+  limitCreditMinor: 2_500_000n, // 25,000.00 UNI
   channels: {
     orbitalTransit: true,
     earthEcommerce: true,

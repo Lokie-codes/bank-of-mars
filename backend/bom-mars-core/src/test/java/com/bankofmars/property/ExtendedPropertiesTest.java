@@ -66,8 +66,8 @@ class ExtendedPropertiesTest {
     void moneyAddSubtractInverseAndCurrencySafe(
             @ForAll @LongRange(min = 0, max = 1_000_000_000L) long a,
             @ForAll @LongRange(min = 0, max = 1_000_000_000L) long b) {
-        Money m1 = new Money(a, Currency.MRS);
-        Money m2 = new Money(b, Currency.MRS);
+        Money m1 = new Money(a, Currency.UNI);
+        Money m2 = new Money(b, Currency.UNI);
         assertThat(m1.add(m2).subtract(m2)).isEqualTo(m1);
         assertThat(m1.add(m2)).isEqualTo(m2.add(m1));
     }

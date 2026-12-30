@@ -66,7 +66,7 @@ class InterplanetaryWireAndChaosIT extends BaseIntegrationTest {
                 appJdbc(), timeSvc, sanctions, props(), clock, new Random(42L), new SimpleMeterRegistry());
 
         UUID userId = insertUser("poison-" + UUID.randomUUID() + "@mars.local");
-        UUID acctId = insertAccount(userId, "MRS-GALE-PP-" + UUID.randomUUID().toString().substring(0, 6), 500_000L);
+        UUID acctId = insertAccount(userId, "UNI-GALE-PP-" + UUID.randomUUID().toString().substring(0, 6), 500_000L);
 
         UUID poisonTransfer = insertQueuedM2eTransfer(userId, acctId, "tok_poison_" + UUID.randomUUID(), 5_000L, 10, 9);
         UUID healthyTransfer = insertQueuedM2eTransfer(userId, acctId, "tok_ok_" + UUID.randomUUID(), 5_000L, 30, 0);
@@ -115,7 +115,7 @@ class InterplanetaryWireAndChaosIT extends BaseIntegrationTest {
 
         String badToken = "tok_sanctioned_" + UUID.randomUUID();
         UUID userId = insertUser("sanc-" + UUID.randomUUID() + "@mars.local");
-        UUID acctId = insertAccount(userId, "MRS-GALE-SC-" + UUID.randomUUID().toString().substring(0, 6), 50_000L);
+        UUID acctId = insertAccount(userId, "UNI-GALE-SC-" + UUID.randomUUID().toString().substring(0, 6), 50_000L);
         UUID txId = insertQueuedM2eTransfer(userId, acctId, badToken, 1_000L, 20, 0);
 
         // Target gets added to sanctions list during transit/blackout
@@ -123,7 +123,7 @@ class InterplanetaryWireAndChaosIT extends BaseIntegrationTest {
 
         var row = new SettlementWorkerService.ClaimedSettlement(
                 UUID.randomUUID(), txId, 1L, "MARS_TO_EARTH", 20, 1, 10, "bom-m2e-" + txId,
-                1_000L, "MRS", "USD", "1.00000000", badToken, userId);
+                1_000L, "UNI", "USD", "1.00000000", badToken, userId);
         assertThat(worker.passesPreDrainSanctions(row)).isFalse();
 
         Integer alerts = ownerJdbc().sql("SELECT count(*) FROM aml_alerts WHERE transfer_id = :tid AND rule_code = 'SANCTIONS_T0_HIT'")
@@ -143,24 +143,24 @@ class InterplanetaryWireAndChaosIT extends BaseIntegrationTest {
         var reconSvc = new ReconciliationService(appJdbc(), sysAccts, timeSvc, clock);
 
         UUID userId = insertUser("ack-" + UUID.randomUUID() + "@mars.local");
-        UUID acctId = insertAccount(userId, "MRS-GALE-AK-" + UUID.randomUUID().toString().substring(0, 6), 100_000L);
+        UUID acctId = insertAccount(userId, "UNI-GALE-AK-" + UUID.randomUUID().toString().substring(0, 6), 100_000L);
         UUID txId = insertQueuedM2eTransfer(userId, acctId, "tok_ack_1234", 20_000L, 20, 0);
         String earthRef = "bom-m2e-" + txId;
 
-        // Fund currency-board reserve backing so M2E ACK settlement leg (CR RESERVE_BACKING_MRS) stays non-negative
-        ownerJdbc().sql("UPDATE accounts SET balance_minor = balance_minor + 20000 WHERE account_number = 'MRS-SYS-RESERVE-BACK-MRS'")
+        // Fund currency-board reserve backing so M2E ACK settlement leg (CR RESERVE_BACKING_UNI) stays non-negative
+        ownerJdbc().sql("UPDATE accounts SET balance_minor = balance_minor + 20000 WHERE account_number = 'UNI-SYS-RESERVE-BACK-UNI'")
                 .update();
 
         // Post initial M2E clearing leg: DR sender, CR EARTH_CLEARING_OUT
-        UUID clrOut = sysAccts.resolveSystemAccountId("EARTH_CLEARING_OUT", "MRS");
+        UUID clrOut = sysAccts.resolveSystemAccountId("EARTH_CLEARING_OUT", "UNI");
         ValueDate vd = new ValueDate(LocalDate.of(2026, 12, 24), 54382L, "MTC_1800_V1");
         appTx().executeWithoutResult(s -> poster.postJournal(
                 UUID.randomUUID(), txId, "TRANSFER", txId, vd, NOW, List.of(
-                        new JournalLeg(acctId, LedgerSide.DEBIT, 20_000L, Currency.MRS),
-                        new JournalLeg(clrOut, LedgerSide.CREDIT, 20_000L, Currency.MRS))));
+                        new JournalLeg(acctId, LedgerSide.DEBIT, 20_000L, Currency.UNI),
+                        new JournalLeg(clrOut, LedgerSide.CREDIT, 20_000L, Currency.UNI))));
 
-        long marsOutBefore = sysAccts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "MRS");
-        long marsInBefore = sysAccts.sumSystemBalanceByType("EARTH_CLEARING_IN", "MRS");
+        long marsOutBefore = sysAccts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "UNI");
+        long marsInBefore = sysAccts.sumSystemBalanceByType("EARTH_CLEARING_IN", "UNI");
 
         // Mismatch against Earth -> BREAK_DETECTED
         var breakRun = reconSvc.runGrossReconciliation(marsOutBefore + 999L, marsInBefore);
@@ -183,13 +183,13 @@ class InterplanetaryWireAndChaosIT extends BaseIntegrationTest {
         assertThat(ack2.alreadySettled()).isTrue();
         assertThat(ack2.status()).isEqualTo("SETTLED");
 
-        long marsOutAfter = sysAccts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "MRS");
+        long marsOutAfter = sysAccts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "UNI");
         assertThat(marsOutAfter).isEqualTo(marsOutBefore - 20_000L);
 
         // Global ledger must remain exactly zero-sum
         Long imbalance = ownerJdbc().sql("""
                         SELECT COALESCE(SUM(CASE WHEN side = 'CREDIT' THEN amount_minor ELSE -amount_minor END), 0)
-                        FROM ledger_entries WHERE currency = 'MRS'
+                        FROM ledger_entries WHERE currency = 'UNI'
                         """).query(Long.class).single();
         assertThat(imbalance).isZero();
     }
@@ -226,7 +226,7 @@ class InterplanetaryWireAndChaosIT extends BaseIntegrationTest {
                         INSERT INTO accounts (id, user_id, account_number, type, account_class, normal_side,
                                               currency, status, allow_negative, balance_minor, version, created_at, updated_at)
                         VALUES (:id, :uid, :num, 'CHECKING', 'LIABILITY', 'CREDIT',
-                                'MRS', 'ACTIVE', FALSE, :bal, 0, :now, :now)
+                                'UNI', 'ACTIVE', FALSE, :bal, 0, :now, :now)
                         """)
                 .param("id", id).param("uid", userId).param("num", acctNum)
                 .param("bal", initialBalance).param("now", Timestamp.from(NOW)).update();
@@ -244,7 +244,7 @@ class InterplanetaryWireAndChaosIT extends BaseIntegrationTest {
                             created_at, updated_at
                         ) VALUES (
                             :id, :uid, 'MARS_TO_EARTH', 'INTERPLANETARY', 'QUEUED_FOR_EARTH', :fromId,
-                            :tok, 'US-****-1234', :amt, 150, 'MRS',
+                            :tok, 'US-****-1234', :amt, 150, 'UNI',
                             :amt, 'USD', 1.00000000,
                             :vd, 54382, 'MTC_1800_V1', :idem,
                             :now, :now

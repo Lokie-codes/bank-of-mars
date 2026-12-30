@@ -14,13 +14,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SharedDomainEnumsTest {
 
     @Test
-    void currencyDefinesMrsAsNonIso4217AndUsdGbpAsIso4217() {
-        assertEquals(EnumSet.of(Currency.MRS, Currency.USD, Currency.GBP), EnumSet.allOf(Currency.class));
-        assertFalse(Currency.MRS.isIso4217());
+    void currencyDefinesUniAsNonIso4217AndUsdGbpAsIso4217() {
+        assertEquals(EnumSet.of(Currency.UNI, Currency.USD, Currency.GBP), EnumSet.allOf(Currency.class));
+        assertFalse(Currency.UNI.isIso4217());
         assertTrue(Currency.USD.isIso4217());
         assertTrue(Currency.GBP.isIso4217());
-        assertEquals("MRS", Currency.MRS.code());
-        assertEquals("Ares", Currency.MRS.displayName());
+        assertEquals("UNI", Currency.UNI.code());
+        assertEquals("Universal Credit", Currency.UNI.displayName());
         for (Currency currency : Currency.values()) {
             assertEquals(2, currency.minorUnitDigits());
         }

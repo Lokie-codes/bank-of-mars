@@ -8,8 +8,8 @@
 -- =============================================================================
 
 INSERT INTO earth_accounts (account_number, type, account_class, normal_side, currency, allow_negative) VALUES
-  ('EARTH-MARS-CLR-OUT-CONTRA', 'FX_POSITION', 'ASSET', 'DEBIT', 'MRS', TRUE),
-  ('EARTH-MARS-CLR-IN-CONTRA',  'FX_POSITION', 'ASSET', 'DEBIT', 'MRS', TRUE)
+  ('EARTH-MARS-CLR-OUT-CONTRA', 'FX_POSITION', 'ASSET', 'DEBIT', 'UNI', TRUE),
+  ('EARTH-MARS-CLR-IN-CONTRA',  'FX_POSITION', 'ASSET', 'DEBIT', 'UNI', TRUE)
 ON CONFLICT (account_number) DO NOTHING;
 
 DO $$

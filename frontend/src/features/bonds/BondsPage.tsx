@@ -35,7 +35,7 @@ export function BondsPage() {
     const minor = parseToMinor(amountInput);
     if (!minor || minor < activeTranche.minPrincipalMinor) {
       setErrorMsg(
-        `Minimum subscription is ${formatMinor(activeTranche.minPrincipalMinor, 'MRS')}.`,
+        `Minimum subscription is ${formatMinor(activeTranche.minPrincipalMinor, 'UNI')}.`,
       );
       return;
     }
@@ -45,7 +45,7 @@ export function BondsPage() {
     toast.push({
       tone: 'success',
       title: 'Simulated subscription recorded',
-      description: `${formatMinor(minor, 'MRS')} added to ${activeTranche.issuer}.`,
+      description: `${formatMinor(minor, 'UNI')} added to ${activeTranche.issuer}.`,
     });
   }
 
@@ -77,7 +77,7 @@ export function BondsPage() {
             Subscribed Principal
           </span>
           <span className="font-mono text-mono-lg tabular-nums text-on-surface whitespace-nowrap">
-            {formatMinor(totalPrincipal, 'MRS')}
+            {formatMinor(totalPrincipal, 'UNI')}
           </span>
         </div>
         <div className="flex flex-col gap-1">
@@ -119,7 +119,7 @@ export function BondsPage() {
                   {tranche.description}
                 </p>
                 <span className="font-mono text-mono-sm text-on-surface-variant">
-                  MATURITY: {tranche.maturitySol} · MIN {formatMinor(tranche.minPrincipalMinor, 'MRS')}
+                  MATURITY: {tranche.maturitySol} · MIN {formatMinor(tranche.minPrincipalMinor, 'UNI')}
                 </span>
               </div>
 
@@ -157,7 +157,7 @@ export function BondsPage() {
                     {holding.maturitySol}
                   </Td>
                   <Td className="font-mono text-mono-md tabular-nums text-right whitespace-nowrap">
-                    {formatMinor(holding.principalMinor, 'MRS')}
+                    {formatMinor(holding.principalMinor, 'UNI')}
                   </Td>
                 </Tr>
               ))}
@@ -175,11 +175,11 @@ export function BondsPage() {
         <div className="flex flex-col gap-4">
           {errorMsg ? <AlertBanner tone="error">{errorMsg}</AlertBanner> : null}
           <FieldShell
-            label="Subscription principal (MRS)"
+            label="Subscription principal (UNI)"
             htmlFor="bond-amount"
             hint={
               activeTranche
-                ? `Minimum ${formatMinor(activeTranche.minPrincipalMinor, 'MRS')} · +${formatBasisPoints(activeTranche.apyBasisPoints)} APY`
+                ? `Minimum ${formatMinor(activeTranche.minPrincipalMinor, 'UNI')} · +${formatBasisPoints(activeTranche.apyBasisPoints)} APY`
                 : undefined
             }
           >

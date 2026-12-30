@@ -40,7 +40,7 @@ public class SystemAccountResolver {
 
     /**
      * Resolves a potentially sharded hot system account deterministically by transferId.
-     * When shards=16 and shard accounts exist (e.g. {@code MRS-SYS-FEE-INCOME-01..16}),
+     * When shards=16 and shard accounts exist (e.g. {@code UNI-SYS-FEE-INCOME-01..16}),
      * spreads write locks across 16 rows; gracefully falls back to the unsharded base row.
      */
     public UUID resolveShardedAccountId(String baseAccountNumberPrefix, String type, String currency, UUID partitionKey) {

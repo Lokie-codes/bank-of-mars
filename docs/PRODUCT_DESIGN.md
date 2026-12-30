@@ -24,7 +24,7 @@ That constraint shapes everything in this design:
 1. Vision & Positioning
 2. Product Principles
 3. Customers & Scope Realism
-4. Currency — The Ares (`MRS`)
+4. Currency — Universal Credit (`UNI`)
 5. Timekeeping — Mars Time & Earth Time
 6. Interface Strategy *(backend-only API)*
 7. Functional Scope (v1 MVP vs Phase 2)
@@ -50,7 +50,7 @@ That constraint shapes everything in this design:
 
 ## 2. Product Principles
 
-- **P1 · Money is never lost. Ever.** Every `MRS` sits in a named customer liability, gross clearing (`EARTH_CLEARING_OUT`/`IN`), or owned `SUSPENSE` account — enforced by DB-level double-entry triggers and bilateral reconciliation.
+- **P1 · Money is never lost. Ever.** Every `UNI` sits in a named customer liability, gross clearing (`EARTH_CLEARING_OUT`/`IN`), or owned `SUSPENSE` account — enforced by DB-level double-entry triggers and bilateral reconciliation.
 - **P2 · Instant where possible, causally honest where not.** Local M2M transfers settle in one ACID transaction. Cross-planet transfers return `202 Accepted` with quote-locked fees, FX, cut-off rollovers, and structured ETAs. We never emit faster-than-light notifications before a signed ACK physically arrives.
 - **P3 · Time is a first-class citizen.** Store UTC instants (`TIMESTAMPTZ`); compute `MTC`, `MSD`, and colony `LMST` from Allison & McEwen (2000); assign immutable `msd_value_date` and Earth `value_date` once at creation via a single pure cut-off function.
 - **P4 · Mars keeps banking when Earth goes silent.** Local payments run at full speed throughout a 14-sol moratorium. Cross-planet transfers queue safely with anti-starvation priority draining.
@@ -66,7 +66,7 @@ That constraint shapes everything in this design:
 | Persona | Location | v1 MVP Support | Deferred to Phase 2+ |
 |---|---|---|---|
 | **Colonist** | Mars (Gale, Hellas, Olympus) | Register, account open, instant M2M, M2E `202`, quote, cancel-before-dispatch, ledger/notifications | Cards, NFC/outpost offline purse, PDF statements, disputes UI |
-| **Earth family** | Earth (e.g., Solihull, UK) | Register, funding instrument, **E2M `202`** (`GBP → USD → MRS`), shareable read-only `/track/{shareToken}` | Recurring support, card checkout |
+| **Earth family** | Earth (e.g., Solihull, UK) | Register, funding instrument, **E2M `202`** (`GBP → USD → UNI`), shareable read-only `/track/{shareToken}` | Recurring support, card checkout |
 | **Colony ops** | Mars / Earth ops desk | Queue inspection, four-eyes DLQ retry & conjunction edits, recon & breaks view | Automated runbook UI, bulk triage |
 | **Auditor / regulator** | Both | Read-only `AUDITOR` role, sequence-ordered ledger, recon runs & reserve attestations, `/status` | Statutory ISO 20022/SAR/CRS batch exports |
 | **Earth employer / Mars business** | Earth / Mars | *Not in v1* (honestly scoped out) | Org/KYB entity, `pain.001` batch payroll, merchant acquiring, webhooks |
@@ -75,12 +75,12 @@ That constraint shapes everything in this design:
 
 ---
 
-## 4. Currency — The Ares (`MRS`)
+## 4. Currency — Universal Credit (`UNI`)
 
-- **Name:** **Ares** (singular and plural); subunit: **cent** (`1 MRS = 100 cents`). Stored/transmitted as `BIGINT` minor units (`15000` → **`MRS 150.00`**).
-- **Ticker status ([ADR-001](adr/ADR-001-currency-mrs.md)):** **`MRS`** is an explicitly **non-ISO 4217 private/experimental currency code**, replacing baseline `ARS` (active ISO 4217 Argentine Peso `032`) and `₳` (`U+20B3`, Argentine Austral / Cardano `ADA`). Textual display uses ASCII-safe `MRS 150.00`.
-- **Peg & monetary policy:** **1 MRS = 1.00 USD** currency board (HKD-inspired: strong/weak convertibility spread bounds, bilateral mint **and** redemption/burn, >100% excess reserve buffer target in cash/short-duration T-bills, and conjunction-window redemption queue when Earth-side arbitrage pauses for 14 sols). UK senders convert explicitly via `GBP → USD → MRS` (`1 GBP = 1.27 USD` in seed data — never 1:1 GBP).
-- **Account identifier note:** Mars internal identifiers (`MRS-GALE-0001-000001`) are internal clearing IDs, **not** ISO 13616 IBANs.
+- **Name:** **Universal Credit** (plural: **Universal Credits**); subunit: **cent** (`1 UNI = 100 cents`). Stored/transmitted as `BIGINT` minor units (`15000` → **`UNI 150.00`**).
+- **Ticker status ([ADR-001](adr/ADR-001-currency-mrs.md)):** **`UNI`** is an explicitly **non-ISO 4217 private/experimental currency code**, replacing baseline `ARS` (active ISO 4217 Argentine Peso `032`) and `₳` (`U+20B3`, Argentine Austral / Cardano `ADA`). Textual display uses ASCII-safe `UNI 150.00`.
+- **Peg & monetary policy:** **1 UNI = 1.00 USD** currency board (HKD-inspired: strong/weak convertibility spread bounds, bilateral mint **and** redemption/burn, >100% excess reserve buffer target in cash/short-duration T-bills, and conjunction-window redemption queue when Earth-side arbitrage pauses for 14 sols). UK senders convert explicitly via `GBP → USD → UNI` (`1 GBP = 1.27 USD` in seed data — never 1:1 GBP).
+- **Account identifier note:** Mars internal identifiers (`UNI-GALE-0001-000001`) are internal clearing IDs, **not** ISO 13616 IBANs.
 
 ---
 
@@ -109,7 +109,7 @@ Full math and justification in [ADR-007](adr/ADR-007-timekeeping-and-ephemeris.m
 ### 5.3 Canonical Worked Example — The Birthday Present (Earth → Mars, verified)
 Date: **24 December 2026** (`0.979 AU` / **`146.46 million km`**; one-way light time = **`8m 08.5s`**, rounded **`8m 09s`**; `17:04 GMT` winter UK time — **not** BST).
 
-**Maya's mum** in Solihull sends **`MRS 150.00`** to Maya in **Gale Crater**:
+**Maya's mum** in Solihull sends **`UNI 150.00`** to Maya in **Gale Crater**:
 
 | Step | Event | Earth UTC / GMT | MSD | MTC | Gale LMST | State (Mars / Earth) |
 |---|---|---|---|---|---|---|
@@ -127,7 +127,7 @@ Date: **24 December 2026** (`0.979 AU` / **`146.46 million km`**; one-way light 
 
 ## 6. Interface Strategy (Backend-Only API)
 
-This repository is **backend-only** (no web frontend or brand design assets). All APIs are exposed as versioned REST JSON (`/api/v1/**`) and interactively documented via SpringDoc **Swagger UI / OpenAPI 3** (`/swagger-ui.html`, `/v3/api-docs`) alongside the canonical contract in [api/openapi.yaml](api/openapi.yaml). Currency text formatting uses ASCII **`MRS 150.00`** per [ADR-001](adr/ADR-001-currency-mrs.md).
+This repository is **backend-only** (no web frontend or brand design assets). All APIs are exposed as versioned REST JSON (`/api/v1/**`) and interactively documented via SpringDoc **Swagger UI / OpenAPI 3** (`/swagger-ui.html`, `/v3/api-docs`) alongside the canonical contract in [api/openapi.yaml](api/openapi.yaml). Currency text formatting uses ASCII **`UNI 150.00`** per [ADR-001](adr/ADR-001-currency-mrs.md).
 
 ---
 
@@ -135,7 +135,7 @@ This repository is **backend-only** (no web frontend or brand design assets). Al
 
 **In v1 MVP (2–4 week focused backend vertical slice):**
 1. Auth & RBAC (`Argon2id`, JWT + rotating refresh with family reuse detection, anti-enumeration register `202`, lockout `423`, roles `CUSTOMER`/`OPS`/`ADMIN`/`AUDITOR`).
-2. Accounts & `funding_instruments` (MRS checking/savings, internal clearing IDs, tokenized Earth funding sources).
+2. Accounts & `funding_instruments` (UNI checking/savings, internal clearing IDs, tokenized Earth funding sources).
 3. Double-entry ledger core (normal balances, `sequence`, deferred balance trigger, immutable trigger + `REVOKE`, `RESERVE`/`ISSUANCE` mint & burn).
 4. Transfers (pre-confirm `POST /transfers/quote`, instant M2M, async M2E & E2M `202`, pre-dispatch `cancel`, ops-only compensating `reverse`, read-only `/track/{shareToken}`).
 5. Interplanetary settlement engine (`earth_settlements`, `FOR UPDATE SKIP LOCKED`, leases, backoff/jitter, anti-Sybil priority tiers, Ed25519 + dual-key overlap, companion Earth correspondent DB, `conjunction_calendar`).
@@ -162,7 +162,7 @@ This repository is **backend-only** (no web frontend or brand design assets). Al
 Canonical contract: **[docs/api/openapi.yaml](api/openapi.yaml)** (`2.2.0`, OpenAPI 3.0.3, **49 paths / 53 operations**; historical v1 baseline freeze at `2.0.0-design` recorded in [api/CONTRACT_FREEZE.md](api/CONTRACT_FREEZE.md)).
 
 Key conventions:
-- Flat integer minor units (`amountMinor` int64), 8-decimal `fxRate` string, `Currency` enum `[MRS, USD, GBP]`.
+- Flat integer minor units (`amountMinor` int64), 8-decimal `fxRate` string, `Currency` enum `[UNI, USD, GBP]`.
 - Structured `eta` (`earthUtc`, `marsMsd`, `marsMtc`, `confidence`).
 - Mandatory `Idempotency-Key` (user-scoped, ≥30-day TTL, `IN_PROGRESS`/`COMPLETED`, [ADR-006](adr/ADR-006-idempotency-lifecycle.md)).
 - Partner DX roadmap: RFC 8594 `Deprecation`/`Sunset` headers for frozen outpost firmware, Ed25519 webhooks, ISO 20022 mapping, and `/sandbox/*` time-warp endpoints ([ADR-012](adr/ADR-012-offline-outpost-phase2.md)).
@@ -225,7 +225,7 @@ Argon2id + short-lived JWT + rotating refresh families (`family_id` reuse revoca
 
 | Risk | Resolution |
 |---|---|
-| `ARS`/`₳` live ISO 4217 & crypto collision | Non-ISO 4217 `MRS` + ASCII `MRS 150.00` ([ADR-001](adr/ADR-001-currency-mrs.md)) |
+| `ARS`/`₳` live ISO 4217 & crypto collision | Non-ISO 4217 `UNI` + ASCII `UNI 150.00` ([ADR-001](adr/ADR-001-currency-mrs.md)) |
 | Unbalanced minting / negative asset balances | Full balance-sheet CoA, `normal_side`, deferred trigger ([ADR-004](adr/ADR-004-ledger-chart-of-accounts.md)) |
 | Netted clearing hides gross exposure | Separate `EARTH_CLEARING_OUT` & `EARTH_CLEARING_IN` |
 | Hot-row deadlocks / optimistic retry storms | Sorted `FOR UPDATE` across ALL touched rows + sharding trigger ([ADR-005](adr/ADR-005-concurrency-and-locking.md)) |
@@ -238,4 +238,4 @@ Argon2id + short-lived JWT + rotating refresh families (`family_id` reuse revoca
 
 ## 16. Glossary
 
-**Ares (`MRS`)** non-ISO 4217 private Martian currency (`1 MRS = 100 cents`) · **Sol** mean Martian solar day (`88,775.244 s` = `24h 39m 35.244s`) · **MTC** Mars Coordinated Time referenced to Airy-0 (`0.0°E`, Sinus Meridiani; Allison & McEwen 2000) · **MSD** Mars Sol Date continuous sol count · **LMST** local mean solar time (`MTC + east_lon_deg/15`) · **SEP angle** Sun–Earth–Mars elongation driving solar conjunction uplink moratorium (`< ~2°`) · **OWLT** one-way light time (`3m 02s–22m 18s`) · **FSPL** Free-Space Path Loss (`17.3 dB` swing across Mars orbit) · **Nostro** BoM's asset held at correspondent (`EARTH_NOSTRO_USD`) · **Vostro** correspondent's liability held for BoM (`BANK_OF_MARS_VOSTRO_USD`) · **Currency board** fully reserved bilateral peg regime with convertibility undertakings · **Maker-checker** four-eyes dual control requiring `checker_id != maker_id` · **SEU** radiation-induced single-event upset (bit flip).
+**Universal Credit (`UNI`)** non-ISO 4217 private planet-neutral currency (`1 UNI = 100 cents`) · **Sol** mean Martian solar day (`88,775.244 s` = `24h 39m 35.244s`) · **MTC** Mars Coordinated Time referenced to Airy-0 (`0.0°E`, Sinus Meridiani; Allison & McEwen 2000) · **MSD** Mars Sol Date continuous sol count · **LMST** local mean solar time (`MTC + east_lon_deg/15`) · **SEP angle** Sun–Earth–Mars elongation driving solar conjunction uplink moratorium (`< ~2°`) · **OWLT** one-way light time (`3m 02s–22m 18s`) · **FSPL** Free-Space Path Loss (`17.3 dB` swing across Mars orbit) · **Nostro** BoM's asset held at correspondent (`EARTH_NOSTRO_USD`) · **Vostro** correspondent's liability held for BoM (`BANK_OF_MARS_VOSTRO_USD`) · **Currency board** fully reserved bilateral peg regime with convertibility undertakings · **Maker-checker** four-eyes dual control requiring `checker_id != maker_id` · **SEU** radiation-induced single-event upset (bit flip).

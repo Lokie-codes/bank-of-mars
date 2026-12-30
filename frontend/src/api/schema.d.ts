@@ -846,10 +846,10 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * @description MRS (Ares) is a non-ISO 4217 private ticker; USD/GBP are ISO 4217.
+         * @description UNI (Universal Credit) is a non-ISO 4217 private ticker; USD/GBP are ISO 4217.
          * @enum {string}
          */
-        Currency: "MRS" | "USD" | "GBP";
+        Currency: "UNI" | "USD" | "GBP";
         /** @enum {string} */
         TransferDirection: "MARS_TO_MARS" | "MARS_TO_EARTH" | "EARTH_TO_MARS";
         /** @enum {string} */
@@ -985,7 +985,7 @@ export interface components {
             /** Format: int64 */
             amountMinor: number;
             /** @enum {string} */
-            currency: "MRS";
+            currency: "UNI";
             note?: string;
         };
         MarsToEarthTransferRequest: {
@@ -997,7 +997,7 @@ export interface components {
             /** Format: int64 */
             amountMinor: number;
             /** @enum {string} */
-            currency: "MRS";
+            currency: "UNI";
             note?: string;
         };
         EarthToMarsTransferRequest: {
@@ -1010,7 +1010,7 @@ export interface components {
             /** Format: int64 */
             amountMinor: number;
             /** @enum {string} */
-            currency: "USD" | "GBP" | "MRS";
+            currency: "USD" | "GBP" | "UNI";
             note?: string;
         };
         StructuredEta: {

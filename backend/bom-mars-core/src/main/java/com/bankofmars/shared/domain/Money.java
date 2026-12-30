@@ -7,7 +7,7 @@ import java.util.Objects;
 /**
  * Exact integer minor-unit monetary value (ADR-001). Zero floating-point representation.
  *
- * <p>All currencies currently use 2 minor-unit digits (e.g., {@code 15000} minor units = {@code "MRS 150.00"}).
+ * <p>All currencies currently use 2 minor-unit digits (e.g., {@code 15000} minor units = {@code "UNI 150.00"}).
  * Arithmetic operations use exact checked {@link Math} primitives and fail with {@link ArithmeticException}
  * on {@code long} overflow.
  */
@@ -97,7 +97,7 @@ public record Money(long minorUnits, Currency currency) {
     }
 
     /**
-     * Canonical locale-independent ASCII display string (e.g., {@code "MRS 150.00"}, {@code "MRS -0.05"}).
+     * Canonical locale-independent ASCII display string (e.g., {@code "UNI 150.00"}, {@code "UNI -0.05"}).
      * Overflow-safe for all {@code long} values including {@link Long#MIN_VALUE}.
      */
     public String formatDisplay() {

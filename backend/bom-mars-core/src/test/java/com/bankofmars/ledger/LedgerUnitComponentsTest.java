@@ -35,15 +35,15 @@ class LedgerUnitComponentsTest {
     @Test
     void journalLegRejectsNullAndNonPositiveAmounts() {
         UUID a = UUID.randomUUID();
-        assertThatThrownBy(() -> new JournalLeg(null, LedgerSide.DEBIT, 100, Currency.MRS))
+        assertThatThrownBy(() -> new JournalLeg(null, LedgerSide.DEBIT, 100, Currency.UNI))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new JournalLeg(a, null, 100, Currency.MRS))
+        assertThatThrownBy(() -> new JournalLeg(a, null, 100, Currency.UNI))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new JournalLeg(a, LedgerSide.DEBIT, 100, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new JournalLeg(a, LedgerSide.DEBIT, 0, Currency.MRS))
+        assertThatThrownBy(() -> new JournalLeg(a, LedgerSide.DEBIT, 0, Currency.UNI))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new JournalLeg(a, LedgerSide.CREDIT, -50, Currency.MRS))
+        assertThatThrownBy(() -> new JournalLeg(a, LedgerSide.CREDIT, -50, Currency.UNI))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -63,13 +63,13 @@ class LedgerUnitComponentsTest {
         ValueDate vd = new ValueDate(LocalDate.of(2026, 12, 26), 54384L, "MTC_1800_V1");
 
         assertThatThrownBy(() -> poster.postJournal(UUID.randomUUID(), null, "TRANSFER", UUID.randomUUID(), vd, NOW,
-                List.of(new JournalLeg(a, LedgerSide.DEBIT, 100, Currency.MRS))))
+                List.of(new JournalLeg(a, LedgerSide.DEBIT, 100, Currency.UNI))))
                 .isInstanceOf(IllegalArgumentException.class);
 
         assertThatThrownBy(() -> poster.postJournal(UUID.randomUUID(), null, "TRANSFER", UUID.randomUUID(), vd, NOW,
                 List.of(
-                        new JournalLeg(a, LedgerSide.DEBIT, 100, Currency.MRS),
-                        new JournalLeg(b, LedgerSide.CREDIT, 99, Currency.MRS))))
+                        new JournalLeg(a, LedgerSide.DEBIT, 100, Currency.UNI),
+                        new JournalLeg(b, LedgerSide.CREDIT, 99, Currency.UNI))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Unbalanced");
 
@@ -77,7 +77,7 @@ class LedgerUnitComponentsTest {
         assertThatThrownBy(() -> poster.postJournal(UUID.randomUUID(), null, "FX", UUID.randomUUID(), vd, NOW,
                 List.of(
                         new JournalLeg(a, LedgerSide.DEBIT, 100, Currency.USD),
-                        new JournalLeg(b, LedgerSide.CREDIT, 100, Currency.MRS))))
+                        new JournalLeg(b, LedgerSide.CREDIT, 100, Currency.UNI))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at least 2 legs");
     }

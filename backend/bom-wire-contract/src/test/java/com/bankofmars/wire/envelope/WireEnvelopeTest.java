@@ -34,7 +34,7 @@ class WireEnvelopeTest {
                 .distanceKm(DISTANCE_KM)
                 .modelledOwltMs(OWLT_MS)
                 .amountMinor(15_000L)
-                .currency("MRS")
+                .currency("UNI")
                 .settlementCurrency("USD")
                 .fxRate("1.00000000")
                 .toEarthAccountRef("tok_ext_8f9a1c")
@@ -55,7 +55,7 @@ class WireEnvelopeTest {
                 .modelledOwltMs(OWLT_MS)
                 .amountMinor(250_000L)
                 .currency("GBP")
-                .settlementCurrency("MRS")
+                .settlementCurrency("UNI")
                 .fxRate("1.27000000")
                 .keyId(EARTH_KEY)
                 .signatureB64("c2lnbmF0dXJlLWVhcnRoLTE=")
@@ -251,7 +251,7 @@ class WireEnvelopeTest {
                 .originPlanet(Planet.MARS).messageSeq(1L).earthRef("bom-p-" + priority)
                 .kind(WireMessageKind.MARS_TO_EARTH_PAYMENT).priority(priority)
                 .departedAtUtc(DEPARTED).distanceKm(DISTANCE_KM).modelledOwltMs(0L)
-                .amountMinor(100L).currency("MRS").settlementCurrency("USD")
+                .amountMinor(100L).currency("UNI").settlementCurrency("USD")
                 .fxRate("1.00000000").toEarthAccountRef("tok_ext_1").keyId(MARS_KEY)
                 .build();
         assertThat(env.priority()).isEqualTo(priority);
@@ -264,7 +264,7 @@ class WireEnvelopeTest {
                 .originPlanet(Planet.MARS).messageSeq(1L).earthRef("bom-bad-p")
                 .kind(WireMessageKind.MARS_TO_EARTH_PAYMENT).priority(invalidPriority)
                 .departedAtUtc(DEPARTED).distanceKm(DISTANCE_KM).modelledOwltMs(OWLT_MS)
-                .amountMinor(100L).currency("MRS").settlementCurrency("USD")
+                .amountMinor(100L).currency("UNI").settlementCurrency("USD")
                 .fxRate("1.00000000").toEarthAccountRef("tok_ext_1").keyId(MARS_KEY)
                 .build())
                 .isInstanceOf(IllegalArgumentException.class)
@@ -278,7 +278,7 @@ class WireEnvelopeTest {
                 .originPlanet(Planet.MARS).messageSeq(1L).earthRef("bom-bad-amt")
                 .kind(WireMessageKind.MARS_TO_EARTH_PAYMENT).priority(30)
                 .departedAtUtc(DEPARTED).distanceKm(DISTANCE_KM).modelledOwltMs(OWLT_MS)
-                .amountMinor(invalidAmount).currency("MRS").settlementCurrency("USD")
+                .amountMinor(invalidAmount).currency("UNI").settlementCurrency("USD")
                 .fxRate("1.00000000").toEarthAccountRef("tok_ext_1").keyId(MARS_KEY)
                 .build())
                 .isInstanceOf(IllegalArgumentException.class)
@@ -288,7 +288,7 @@ class WireEnvelopeTest {
                 .originPlanet(Planet.EARTH).messageSeq(2L).earthRef("bom-bad-e2m")
                 .kind(WireMessageKind.EARTH_TO_MARS_PAYMENT).priority(30)
                 .departedAtUtc(DEPARTED).distanceKm(DISTANCE_KM).modelledOwltMs(OWLT_MS)
-                .amountMinor(invalidAmount).currency("USD").settlementCurrency("MRS")
+                .amountMinor(invalidAmount).currency("USD").settlementCurrency("UNI")
                 .fxRate("1.00000000").keyId(EARTH_KEY)
                 .build())
                 .isInstanceOf(IllegalArgumentException.class)
@@ -313,7 +313,7 @@ class WireEnvelopeTest {
                 .originPlanet(Planet.MARS).messageSeq(1L).earthRef("bom-1")
                 .kind(WireMessageKind.MARS_TO_EARTH_PAYMENT).priority(30)
                 .departedAtUtc(DEPARTED).distanceKm(DISTANCE_KM).modelledOwltMs(OWLT_MS)
-                .amountMinor(100L).currency("MRS").settlementCurrency("USD")
+                .amountMinor(100L).currency("UNI").settlementCurrency("USD")
                 .fxRate("1.00000000").toEarthAccountRef(null).keyId(MARS_KEY)
                 .build()).isInstanceOf(IllegalArgumentException.class);
 
@@ -321,7 +321,7 @@ class WireEnvelopeTest {
                 .originPlanet(Planet.MARS).messageSeq(1L).earthRef("bom-1")
                 .kind(WireMessageKind.MARS_TO_EARTH_PAYMENT).priority(30)
                 .departedAtUtc(DEPARTED).distanceKm(DISTANCE_KM).modelledOwltMs(OWLT_MS)
-                .amountMinor(100L).currency("MRS").settlementCurrency("USD")
+                .amountMinor(100L).currency("UNI").settlementCurrency("USD")
                 .fxRate("1.27").toEarthAccountRef("tok_ext_1").keyId(MARS_KEY)
                 .build()).isInstanceOf(IllegalArgumentException.class);
 

@@ -31,14 +31,14 @@ public class AnalyticsMetricsBinder {
     private final Clock clock;
 
     private final Map<String, AtomicLong> queueDepthByState = new ConcurrentHashMap<>();
-    private final AtomicLong suspenseMrs = new AtomicLong(0);
+    private final AtomicLong suspenseUni = new AtomicLong(0);
     private final AtomicLong openBreaks = new AtomicLong(0);
     private final AtomicInteger linkUp = new AtomicInteger(1);
     private final AtomicInteger owltSeconds = new AtomicInteger(0);
     private final AtomicLong pendingApprovals = new AtomicLong(0);
     private final AtomicLong unpublishedOutbox = new AtomicLong(0);
     private final AtomicLong ledgerImbalance = new AtomicLong(0);
-    private final AtomicLong activeAccountsMrs = new AtomicLong(0);
+    private final AtomicLong activeAccountsUni = new AtomicLong(0);
 
     public AnalyticsMetricsBinder(
             MeterRegistry registry,
@@ -55,8 +55,8 @@ public class AnalyticsMetricsBinder {
                     .tag("state", state)
                     .register(registry);
         }
-        Gauge.builder("bom.reconciliation.unreconciled.suspense.minor", suspenseMrs, AtomicLong::get)
-                .tag("currency", "MRS")
+        Gauge.builder("bom.reconciliation.unreconciled.suspense.minor", suspenseUni, AtomicLong::get)
+                .tag("currency", "UNI")
                 .register(registry);
         Gauge.builder("bom.reconciliation.open.breaks", openBreaks, AtomicLong::get)
                 .tag("taxonomy", "ALL")
@@ -71,9 +71,9 @@ public class AnalyticsMetricsBinder {
                 .register(registry);
         Gauge.builder("bom.ledger.imbalance.minor", ledgerImbalance, AtomicLong::get)
                 .register(registry);
-        Gauge.builder("bom.active.accounts.total", activeAccountsMrs, AtomicLong::get)
+        Gauge.builder("bom.active.accounts.total", activeAccountsUni, AtomicLong::get)
                 .tag("type", "CUSTOMER")
-                .tag("currency", "MRS")
+                .tag("currency", "UNI")
                 .register(registry);
     }
 
@@ -95,11 +95,11 @@ public class AnalyticsMetricsBinder {
                 queueDepthByState.get(state).set(counts.getOrDefault(state, 0L));
             }
 
-            suspenseMrs.set(queryLong("SELECT COALESCE(SUM(balance_minor), 0) FROM accounts WHERE type = 'SUSPENSE' AND currency = 'MRS'"));
+            suspenseUni.set(queryLong("SELECT COALESCE(SUM(balance_minor), 0) FROM accounts WHERE type = 'SUSPENSE' AND currency = 'UNI'"));
             openBreaks.set(queryLong("SELECT count(*) FROM reconciliation_breaks WHERE status IN ('OPEN','ASSIGNED')"));
             pendingApprovals.set(queryLong("SELECT count(*) FROM maker_checker_approvals WHERE status = 'PENDING'"));
             unpublishedOutbox.set(queryLong("SELECT count(*) FROM outbox_events WHERE published_at IS NULL"));
-            activeAccountsMrs.set(queryLong("SELECT count(*) FROM accounts WHERE status = 'ACTIVE' AND user_id IS NOT NULL AND currency = 'MRS'"));
+            activeAccountsUni.set(queryLong("SELECT count(*) FROM accounts WHERE status = 'ACTIVE' AND user_id IS NOT NULL AND currency = 'UNI'"));
             ledgerImbalance.set(queryLong("""
                     SELECT COALESCE(SUM(ABS(net)), 0) FROM (
                         SELECT currency, SUM(CASE WHEN side = 'CREDIT' THEN amount_minor ELSE -amount_minor END) AS net

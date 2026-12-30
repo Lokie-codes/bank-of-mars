@@ -217,7 +217,7 @@ class FullStackApiJourneyIT {
         String idemM2m = "idem-m2m-" + suffix;
         String traceId = "it-m2m-trace-" + suffix;
         String m2mBody = """
-                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":5000,"currency":"MRS","note":"Rent <script>alert(1)</script>"}
+                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":5000,"currency":"UNI","note":"Rent <script>alert(1)</script>"}
                 """.formatted(aliceAcctId, bobAcctId);
 
         MvcResult m2mRes = mockMvc.perform(post("/api/v1/transfers")
@@ -242,7 +242,7 @@ class FullStackApiJourneyIT {
 
         // Conflicting payload on same Idempotency-Key -> 409/422 IDEMPOTENCY_CONFLICT
         String conflictBody = """
-                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":9999,"currency":"MRS","note":"Conflict attempt"}
+                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":9999,"currency":"UNI","note":"Conflict attempt"}
                 """.formatted(aliceAcctId, bobAcctId);
         int conflictStatus = mockMvc.perform(post("/api/v1/transfers")
                         .header("Authorization", "Bearer " + aliceToken)
@@ -261,7 +261,7 @@ class FullStackApiJourneyIT {
         assertThat(bobBal).isEqualTo(5_000L);
 
         // Search & journey + ledger statement
-        mockMvc.perform(get("/api/v1/transfers").param("search", "MRS").param("limit", "10")
+        mockMvc.perform(get("/api/v1/transfers").param("search", "UNI").param("limit", "10")
                         .header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isArray());
@@ -281,7 +281,7 @@ class FullStackApiJourneyIT {
                         .header("Authorization", "Bearer " + aliceToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"direction":"MARS_TO_EARTH","sourceCurrency":"MRS","targetCurrency":"USD","amountMinor":10000}
+                                {"direction":"MARS_TO_EARTH","sourceCurrency":"UNI","targetCurrency":"USD","amountMinor":10000}
                                 """))
                 .andExpect(status().isCreated())
                 .andReturn();
@@ -293,7 +293,7 @@ class FullStackApiJourneyIT {
                         .header("Idempotency-Key", "idem-hijack-" + suffix)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fromAccountId":"%s","toEarthAccountToken":"tok_earth_bob_%s","quoteId":"%s","amountMinor":10000,"currency":"MRS"}
+                                {"fromAccountId":"%s","toEarthAccountToken":"tok_earth_bob_%s","quoteId":"%s","amountMinor":10000,"currency":"UNI"}
                                 """.formatted(bobAcctId, suffix, quoteId)))
                 .andReturn().getResponse().getStatus();
         assertThat(hijackStatus).isIn(403, 404, 409, 422);
@@ -304,7 +304,7 @@ class FullStackApiJourneyIT {
                         .header("Idempotency-Key", "idem-m2e-" + suffix)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fromAccountId":"%s","toEarthAccountToken":"tok_earth_alice_%s","quoteId":"%s","amountMinor":10000,"currency":"MRS","note":"Wire home"}
+                                {"fromAccountId":"%s","toEarthAccountToken":"tok_earth_alice_%s","quoteId":"%s","amountMinor":10000,"currency":"UNI","note":"Wire home"}
                                 """.formatted(aliceAcctId, suffix, quoteId)))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.status").value("QUEUED_FOR_EARTH"))
@@ -409,7 +409,7 @@ class FullStackApiJourneyIT {
                         .header("Idempotency-Key", "idem-self-" + suffix)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":100,"currency":"MRS"}
+                                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":100,"currency":"UNI"}
                                 """.formatted(aliceAcctId, aliceAcctId)))
                 .andReturn().getResponse().getStatus();
         assertThat(selfStatus).isIn(400, 409, 422);
@@ -420,7 +420,7 @@ class FullStackApiJourneyIT {
                         .header("Idempotency-Key", "idem-zero-" + suffix)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":0,"currency":"MRS"}
+                                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":0,"currency":"UNI"}
                                 """.formatted(aliceAcctId, aliceSavingsId)))
                 .andExpect(status().isBadRequest());
 
@@ -430,7 +430,7 @@ class FullStackApiJourneyIT {
                         .header("Idempotency-Key", "idem-broke-" + suffix)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":99999999,"currency":"MRS"}
+                                {"fromAccountId":"%s","toAccountId":"%s","amountMinor":99999999,"currency":"UNI"}
                                 """.formatted(bobAcctId, aliceAcctId)))
                 .andExpect(status().isUnprocessableEntity());
 
@@ -442,7 +442,7 @@ class FullStackApiJourneyIT {
                         .header("Authorization", "Bearer " + aliceToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"direction":"MARS_TO_EARTH","sourceCurrency":"MRS","targetCurrency":"USD","amountMinor":2000}
+                                {"direction":"MARS_TO_EARTH","sourceCurrency":"UNI","targetCurrency":"USD","amountMinor":2000}
                                 """))
                 .andExpect(status().isCreated()).andReturn();
         String quoteId2 = mapper.readTree(q2.getResponse().getContentAsString()).get("quoteId").asText();
@@ -452,7 +452,7 @@ class FullStackApiJourneyIT {
                         .header("Idempotency-Key", "idem-sanc-" + suffix)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fromAccountId":"%s","toEarthAccountToken":"%s","quoteId":"%s","amountMinor":2000,"currency":"MRS"}
+                                {"fromAccountId":"%s","toEarthAccountToken":"%s","quoteId":"%s","amountMinor":2000,"currency":"UNI"}
                                 """.formatted(aliceAcctId, sanctionedTok, quoteId2)))
                 .andExpect(status().isUnprocessableEntity());
 
@@ -707,7 +707,7 @@ class FullStackApiJourneyIT {
                             failure_code, created_at, updated_at
                         ) VALUES (
                             :id, :uid, 'MARS_TO_EARTH', 'INTERPLANETARY', 'DEAD_LETTER', :fromAcct::uuid,
-                            :tok, 'US-****-1234', 1000, 150, 'MRS',
+                            :tok, 'US-****-1234', 1000, 150, 'UNI',
                             1000, 'USD', 1.00000000,
                             CURRENT_DATE, 54382, 'MTC_1800_V1', :idem,
                             'POISON_PILL', :now, :now

@@ -91,18 +91,18 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
         var recon = new ReconciliationService(appJdbc(), sysAccounts, timeSvc, clock);
 
         // Baseline Earth & Mars clearing balances (delta-based so test is order-independent)
-        long marsOutBefore = sysAccounts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "MRS");
-        long marsInBefore = sysAccounts.sumSystemBalanceByType("EARTH_CLEARING_IN", "MRS");
+        long marsOutBefore = sysAccounts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "UNI");
+        long marsInBefore = sysAccounts.sumSystemBalanceByType("EARTH_CLEARING_IN", "UNI");
         long earthOutBefore = earthApp().sql("SELECT balance_minor FROM earth_accounts WHERE account_number = 'EARTH-MARS-CLR-OUT'")
                 .query(Long.class).single();
 
         // Provision Mars user, checking account, and Earth signing key pair shared via public key registry
         UUID userId = insertUser("dp-" + UUID.randomUUID() + "@mars.local");
-        UUID acctId = insertAccount(userId, "MRS-GALE-DP-" + UUID.randomUUID().toString().substring(0, 6), 500_000L);
+        UUID acctId = insertAccount(userId, "UNI-GALE-DP-" + UUID.randomUUID().toString().substring(0, 6), 500_000L);
         long amount = 12_500L;
 
-        // Fund currency-board reserve backing so M2E ACK settlement leg (CR RESERVE_BACKING_MRS) stays non-negative
-        ownerJdbc().sql("UPDATE accounts SET balance_minor = balance_minor + :amt WHERE account_number = 'MRS-SYS-RESERVE-BACK-MRS'")
+        // Fund currency-board reserve backing so M2E ACK settlement leg (CR RESERVE_BACKING_UNI) stays non-negative
+        ownerJdbc().sql("UPDATE accounts SET balance_minor = balance_minor + :amt WHERE account_number = 'UNI-SYS-RESERVE-BACK-UNI'")
                 .param("amt", amount)
                 .update();
 
@@ -110,7 +110,7 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
         UUID txId = UUID.randomUUID();
         String earthRef = "E-DP-" + UUID.randomUUID().toString().substring(0, 12);
         long msd = timeSvc.assignValueDate(NOW).msdValueDate();
-        UUID clrOutId = sysAccounts.resolveShardedAccountId("MRS-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "MRS", txId);
+        UUID clrOutId = sysAccounts.resolveShardedAccountId("UNI-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "UNI", txId);
 
         ownerJdbc().sql("""
                         INSERT INTO transfers (
@@ -121,7 +121,7 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
                             created_at, updated_at
                         ) VALUES (
                             :id, :uid, 'MARS_TO_EARTH', 'INTERPLANETARY', 'QUEUED_FOR_EARTH', :fromAcct,
-                            :tok, 'US-****-1234', :amt, 150, 'MRS',
+                            :tok, 'US-****-1234', :amt, 150, 'UNI',
                             :amt, 'USD', 1.00000000,
                             :vd, :msd, 'MTC_1800_V1', :idem,
                             :now, :now
@@ -134,8 +134,8 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
 
         appTx().executeWithoutResult(status -> poster.postJournal(UUID.randomUUID(), txId, "TRANSFER", txId,
                 new ValueDate(LocalDate.of(2026, 12, 24), msd, "v1"), NOW, List.of(
-                        new JournalLeg(acctId, LedgerSide.DEBIT, amount, Currency.MRS),
-                        new JournalLeg(clrOutId, LedgerSide.CREDIT, amount, Currency.MRS))));
+                        new JournalLeg(acctId, LedgerSide.DEBIT, amount, Currency.UNI),
+                        new JournalLeg(clrOutId, LedgerSide.CREDIT, amount, Currency.UNI))));
 
         ownerJdbc().sql("""
                         INSERT INTO earth_settlements (
@@ -197,7 +197,7 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
                             status, received_at, processed_at
                         ) VALUES (
                             :id, 'MARS', :seq, :ref, :kid, :sig,
-                            'MARS_TO_EARTH', :amt, 'MRS', 'tok_dp', :hash,
+                            'MARS_TO_EARTH', :amt, 'UNI', 'tok_dp', :hash,
                             'CREDITED', :now, :now
                         )
                         """)
@@ -214,7 +214,7 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
                             status, received_at, processed_at
                         ) VALUES (
                             :id, 'MARS', :seq, :ref, :kid, :sig,
-                            'MARS_TO_EARTH', :amt, 'MRS', 'tok_dp', :hash,
+                            'MARS_TO_EARTH', :amt, 'UNI', 'tok_dp', :hash,
                             'CREDITED', :now, :now
                         )
                         """)
@@ -240,7 +240,7 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
         assertThat(ack2.alreadySettled()).isTrue();
         assertThat(ack2.status()).isEqualTo("SETTLED");
 
-        long marsOutAfterSettle = sysAccounts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "MRS");
+        long marsOutAfterSettle = sysAccounts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "UNI");
         assertThat(marsOutAfterSettle).isEqualTo(marsOutBefore);
 
         // 8. Verify global Mars double-entry ledger remains strictly zero-sum
@@ -254,7 +254,7 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
         UUID breakId = UUID.randomUUID();
         ownerJdbc().sql("""
                         INSERT INTO reconciliation_breaks (id, run_id, taxonomy, delta_minor, currency, status, sla_due_at, created_at)
-                        VALUES (:id, :runId, 'MISSING_LEG', :delta, 'MRS', 'OPEN', :sla, :now)
+                        VALUES (:id, :runId, 'MISSING_LEG', :delta, 'UNI', 'OPEN', :sla, :now)
                         """)
                 .param("id", breakId).param("runId", preEarthRun.id()).param("delta", amount)
                 .param("sla", Timestamp.from(NOW.plus(Duration.ofHours(24)))).param("now", Timestamp.from(NOW)).update();
@@ -286,7 +286,7 @@ class DualPlanetReconciliationIT extends BaseIntegrationTest {
                             currency, status, balance_minor, allow_negative, created_at, updated_at
                         ) VALUES (
                             :id, :uid, :num, 'CHECKING', 'LIABILITY', 'CREDIT',
-                            'MRS', 'ACTIVE', :bal, false, :now, :now
+                            'UNI', 'ACTIVE', :bal, false, :now, :now
                         )
                         """)
                 .param("id", id).param("uid", userId).param("num", number).param("bal", balance)

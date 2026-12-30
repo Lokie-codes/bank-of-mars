@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
-@Tag(name = "Accounts", description = "Customer MRS accounts, sequence-ordered ledgers, and Earth funding instruments")
+@Tag(name = "Accounts", description = "Customer UNI accounts, sequence-ordered ledgers, and Earth funding instruments")
 public class AccountController {
 
     public record AccountDto(
@@ -92,7 +92,7 @@ public class AccountController {
     }
 
     @GetMapping("/accounts")
-    @Operation(summary = "List caller accounts", description = "Keyset-paginated list of MRS accounts owned by the authenticated user.")
+    @Operation(summary = "List caller accounts", description = "Keyset-paginated list of UNI accounts owned by the authenticated user.")
     public PageResponse<AccountDto> listAccounts(
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "50") int limit) {
@@ -114,7 +114,7 @@ public class AccountController {
 
     @PostMapping("/accounts")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Open a new MRS account", description = "Requires ACTIVE KYC status.")
+    @Operation(summary = "Open a new UNI account", description = "Requires ACTIVE KYC status.")
     @ApiResponse(responseCode = "201", description = "Account opened")
     @ApiResponse(responseCode = "403", description = "ACTIVE KYC status required")
     public AccountDto openAccount(@Valid @RequestBody OpenAccountRequest req) {
@@ -126,9 +126,9 @@ public class AccountController {
         }
         String colony = user.colonyCode() != null ? user.colonyCode() : "ERTH";
         UUID id = UUID.randomUUID();
-        String acctNum = "MRS-" + colony + "-0001-" + id.toString().substring(0, 8).toUpperCase();
+        String acctNum = "UNI-" + colony + "-0001-" + id.toString().substring(0, 8).toUpperCase();
         AccountRecord created = accountRepo.insertCustomerAccount(
-                id, principal.userId(), acctNum, req.type(), Currency.MRS, clock.instant());
+                id, principal.userId(), acctNum, req.type(), Currency.UNI, clock.instant());
         return toDto(created);
     }
 

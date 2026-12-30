@@ -33,7 +33,7 @@ CREATE TABLE earth_accounts (
     )),
     account_class       TEXT NOT NULL CHECK (account_class IN ('ASSET','LIABILITY','EQUITY','REVENUE','EXPENSE')),
     normal_side         TEXT NOT NULL CHECK (normal_side IN ('DEBIT','CREDIT')),
-    currency            CHAR(3) NOT NULL CHECK (currency IN ('USD','GBP','MRS')),
+    currency            CHAR(3) NOT NULL CHECK (currency IN ('USD','GBP','UNI')),
     balance_minor       BIGINT NOT NULL DEFAULT 0,
     allow_negative      BOOLEAN NOT NULL DEFAULT FALSE,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -51,7 +51,7 @@ CREATE TABLE earth_ledger_entries (
     account_id          UUID NOT NULL,
     side                TEXT NOT NULL CHECK (side IN ('DEBIT','CREDIT')),
     amount_minor        BIGINT NOT NULL CHECK (amount_minor > 0),
-    currency            CHAR(3) NOT NULL CHECK (currency IN ('USD','GBP','MRS')),
+    currency            CHAR(3) NOT NULL CHECK (currency IN ('USD','GBP','UNI')),
     wire_ref            TEXT,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
     FOREIGN KEY (account_id, currency) REFERENCES earth_accounts(id, currency)
@@ -70,7 +70,7 @@ CREATE TABLE mars_wire_inbox (
     wire_signature_b64  TEXT NOT NULL,
     direction           TEXT NOT NULL CHECK (direction = 'MARS_TO_EARTH'),
     amount_minor        BIGINT NOT NULL CHECK (amount_minor > 0),
-    currency            CHAR(3) NOT NULL CHECK (currency IN ('MRS','USD','GBP')),
+    currency            CHAR(3) NOT NULL CHECK (currency IN ('UNI','USD','GBP')),
     to_earth_account_ref TEXT NOT NULL,                -- tokenized / external rail instruction
     payload_sha256      TEXT NOT NULL,
     status              TEXT NOT NULL CHECK (status IN ('RECEIVED','CREDITED','REJECTED','ACK_SENT')),
@@ -125,8 +125,8 @@ INSERT INTO earth_accounts (account_number, type, account_class, normal_side, cu
   ('EARTH-CUST-RESERVE-USD', 'CUSTODIAN_RESERVE_USD',    'ASSET',     'DEBIT',  'USD', FALSE),
   ('EARTH-CUST-RESERVE-GBP', 'CUSTODIAN_RESERVE_GBP',    'ASSET',     'DEBIT',  'GBP', FALSE),
   ('EARTH-BOM-VOSTRO-USD',   'BANK_OF_MARS_VOSTRO',      'LIABILITY', 'CREDIT', 'USD', FALSE),
-  ('EARTH-MARS-CLR-OUT',     'MARS_CLEARING_OUT',        'LIABILITY', 'CREDIT', 'MRS', FALSE),
-  ('EARTH-MARS-CLR-IN',      'MARS_CLEARING_IN',         'LIABILITY', 'CREDIT', 'MRS', FALSE),
+  ('EARTH-MARS-CLR-OUT',     'MARS_CLEARING_OUT',        'LIABILITY', 'CREDIT', 'UNI', FALSE),
+  ('EARTH-MARS-CLR-IN',      'MARS_CLEARING_IN',         'LIABILITY', 'CREDIT', 'UNI', FALSE),
   ('EARTH-CORR-FEE-INC',     'CORRESPONDENT_FEE_INCOME', 'REVENUE',   'CREDIT', 'USD', FALSE),
   ('EARTH-SUSPENSE-USD',     'SUSPENSE',                 'LIABILITY', 'CREDIT', 'USD', TRUE),
   ('EARTH-FX-POSITION',      'FX_POSITION',              'ASSET',     'DEBIT',  'USD', TRUE)

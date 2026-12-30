@@ -170,12 +170,12 @@ export function CardsPage() {
                 Revolving Credit Line
               </h1>
               <p className="font-body text-body-md text-on-surface-variant">
-                Cycle closes {snapshot.cycleClosesSol} · Auto-settled from Primary MRS.
+                Cycle closes {snapshot.cycleClosesSol} · Auto-settled from Primary UNI.
               </p>
             </div>
             <span className="font-mono text-mono-md tabular-nums text-on-surface whitespace-nowrap">
-              {formatMinor(snapshot.usedCreditMinor, 'MRS', { showCode: false })} /{' '}
-              {formatMinor(snapshot.limitCreditMinor, 'MRS')}
+              {formatMinor(snapshot.usedCreditMinor, 'UNI', { showCode: false })} /{' '}
+              {formatMinor(snapshot.limitCreditMinor, 'UNI')}
             </span>
           </div>
 
@@ -241,7 +241,7 @@ export function CardsPage() {
                     {auth.channel}
                   </Td>
                   <Td className="font-mono text-mono-md tabular-nums text-right whitespace-nowrap">
-                    {formatMinor(auth.amountMinor, 'MRS')}
+                    {formatMinor(auth.amountMinor, 'UNI')}
                   </Td>
                 </Tr>
               ))}

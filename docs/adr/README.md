@@ -4,7 +4,7 @@ All records reflect the **v2 architecture baseline (`2026-12-24`)**, now impleme
 
 | ID | Title | Status | Primary Concern |
 |---|---|---|---|
-| [ADR-001](ADR-001-currency-mrs.md) | Currency = Ares (`MRS`), non-ISO 4217 private ticker | Accepted | Currency & FX standards |
+| [ADR-001](ADR-001-currency-mrs.md) | Currency = Universal Credit (`UNI`), non-ISO 4217 private ticker | Accepted (updated 2026-12-30) | Currency & FX standards |
 | [ADR-002](ADR-002-modular-monolith-boundaries.md) | Modular monolith with enforced package boundaries | Accepted | System topology |
 | [ADR-003](ADR-003-async-settlement-and-outbox.md) | Async settlement queue vs. domain event outbox | Accepted | Async ownership & workers |
 | [ADR-004](ADR-004-ledger-chart-of-accounts.md) | Double-entry ledger, normal balances & gross clearing | Accepted | Accounting & currency board |

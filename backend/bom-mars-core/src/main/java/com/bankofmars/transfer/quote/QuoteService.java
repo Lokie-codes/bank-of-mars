@@ -249,11 +249,11 @@ public class QuoteService {
         if (direct.isPresent()) {
             return direct.get();
         }
-        // GBP -> USD -> MRS (1 MRS = 1.00 USD peg)
-        if (base == Currency.GBP && quote == Currency.MRS) {
+        // GBP -> USD -> UNI (1 UNI = 1.00 USD peg)
+        if (base == Currency.GBP && quote == Currency.UNI) {
             return lookupFxRate(Currency.GBP, Currency.USD);
         }
-        if (base == Currency.MRS && quote == Currency.GBP) {
+        if (base == Currency.UNI && quote == Currency.GBP) {
             return lookupFxRate(Currency.USD, Currency.GBP);
         }
         throw new DomainException(ErrorCode.VALIDATION_FAILED, "No FX rate available for " + base + "/" + quote);

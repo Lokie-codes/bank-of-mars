@@ -37,9 +37,9 @@ class ConcurrencyAndIdempotencyIT extends BaseIntegrationTest {
     @Test
     void fiftyThreadsOppositeDirectionAndFeeJournalsProduceZeroDeadlocksAndBalancedLedger() throws Exception {
         UUID userId = insertUser("deadlock-" + UUID.randomUUID() + "@mars.local");
-        UUID acctA = insertAccount(userId, "MRS-GALE-DL-A-" + UUID.randomUUID().toString().substring(0, 6), 1_000_000L);
-        UUID acctB = insertAccount(userId, "MRS-GALE-DL-B-" + UUID.randomUUID().toString().substring(0, 6), 1_000_000L);
-        UUID feeAcct = ownerJdbc().sql("SELECT id FROM accounts WHERE account_number = 'MRS-SYS-FEE-INCOME'")
+        UUID acctA = insertAccount(userId, "UNI-GALE-DL-A-" + UUID.randomUUID().toString().substring(0, 6), 1_000_000L);
+        UUID acctB = insertAccount(userId, "UNI-GALE-DL-B-" + UUID.randomUUID().toString().substring(0, 6), 1_000_000L);
+        UUID feeAcct = ownerJdbc().sql("SELECT id FROM accounts WHERE account_number = 'UNI-SYS-FEE-INCOME'")
                 .query(UUID.class).single();
 
         JournalPoster poster = new JournalPoster(appJdbc(), new JdbcTemplate(com.bankofmars.support.PostgresTestContainer.appDataSource()));
@@ -65,9 +65,9 @@ class ConcurrencyAndIdempotencyIT extends BaseIntegrationTest {
                             poster.postJournal(
                                     UUID.randomUUID(), null, "TRANSFER", UUID.randomUUID(), vd, FIXED_NOW,
                                     List.of(
-                                            new JournalLeg(from, LedgerSide.DEBIT, 150L, Currency.MRS),
-                                            new JournalLeg(to, LedgerSide.CREDIT, 100L, Currency.MRS),
-                                            new JournalLeg(feeAcct, LedgerSide.CREDIT, 50L, Currency.MRS)));
+                                            new JournalLeg(from, LedgerSide.DEBIT, 150L, Currency.UNI),
+                                            new JournalLeg(to, LedgerSide.CREDIT, 100L, Currency.UNI),
+                                            new JournalLeg(feeAcct, LedgerSide.CREDIT, 50L, Currency.UNI)));
                         });
                         succeeded.incrementAndGet();
                     } catch (Exception e) {
@@ -93,7 +93,7 @@ class ConcurrencyAndIdempotencyIT extends BaseIntegrationTest {
         Long netImbalance = ownerJdbc().sql("""
                         SELECT COALESCE(SUM(CASE WHEN side = 'CREDIT' THEN amount_minor ELSE -amount_minor END), 0)
                         FROM ledger_entries
-                        WHERE currency = 'MRS'
+                        WHERE currency = 'UNI'
                         """)
                 .query(Long.class).single();
         assertThat(netImbalance).isZero();
@@ -177,7 +177,7 @@ class ConcurrencyAndIdempotencyIT extends BaseIntegrationTest {
                         INSERT INTO accounts (id, user_id, account_number, type, account_class, normal_side,
                                               currency, status, allow_negative, balance_minor, version, created_at, updated_at)
                         VALUES (:id, :uid, :num, 'CHECKING', 'LIABILITY', 'CREDIT',
-                                'MRS', 'ACTIVE', FALSE, :bal, 0, :now, :now)
+                                'UNI', 'ACTIVE', FALSE, :bal, 0, :now, :now)
                         """)
                 .param("id", id)
                 .param("uid", userId)

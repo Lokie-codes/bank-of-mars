@@ -13,7 +13,7 @@ async function loginAsAria(page: import('@playwright/test').Page) {
   await page.getByLabel('Email address').fill('aria.vance@gale.mars');
   await page.getByLabel('Password').fill('MarsDemoPass!2026');
   await page.getByRole('button', { name: /Access Sovereign Vault/i }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /MRS/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: /UNI/ })).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('Bank of Mars Live E2E (demo Docker stack)', () => {
@@ -62,7 +62,7 @@ test.describe('Bank of Mars Live E2E (demo Docker stack)', () => {
     await page.screenshot({ path: path.join(SHOTS_DIR, 'overview-light.png'), fullPage: true });
     await page.reload();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
-    await expect(page.getByRole('heading', { level: 1, name: /MRS/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /UNI/ })).toBeVisible({ timeout: 15_000 });
     // Switch back to dark for remaining dark screenshots
     await page.getByRole('button', { name: /Switch to dark theme/i }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
@@ -95,7 +95,7 @@ test.describe('Bank of Mars Live E2E (demo Docker stack)', () => {
     // 6. Colony Bonds (Simulated Preview)
     await page.getByRole('link', { name: /Colony Bonds/i }).click();
     await expect(page.getByText(/Simulated Preview/i)).toBeVisible();
-    await expect(page.getByText('64,500.00 MRS')).toBeVisible();
+    await expect(page.getByText('64,500.00 UNI')).toBeVisible();
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SHOTS_DIR, 'bonds-dark.png'), fullPage: true });
 
@@ -103,7 +103,7 @@ test.describe('Bank of Mars Live E2E (demo Docker stack)', () => {
     await page.getByRole('button', { name: 'Subscribe Tranche' }).first().click();
     await page.getByLabel(/Subscription principal/i).fill('5500.00');
     await page.getByRole('button', { name: 'Confirm Subscription' }).click();
-    await expect(page.getByText('70,000.00 MRS')).toBeVisible();
+    await expect(page.getByText('70,000.00 UNI')).toBeVisible();
 
     // 7. Cards & Credit (Simulated Preview)
     await page.getByRole('link', { name: /Cards & Credit/i }).click();
@@ -115,7 +115,7 @@ test.describe('Bank of Mars Live E2E (demo Docker stack)', () => {
     // 8. Mobile responsiveness (390x844) + slide-over navigation drawer
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: /MRS/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /UNI/ })).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: path.join(SHOTS_DIR, 'overview-mobile.png'), fullPage: true });
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();

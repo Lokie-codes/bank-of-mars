@@ -22,22 +22,22 @@ Baseline docs made four foundational banking-accounting errors:
    - Composite FK `(account_id, currency) REFERENCES accounts(id, currency)` prevents cross-currency postings in a single leg.
    - `BEFORE UPDATE OR DELETE` trigger + production `REVOKE UPDATE, DELETE, TRUNCATE` enforce immutability.
 4. **Canonical T-account examples (Mars side — single-currency balanced journals):**
-   - **Mint (`100.00 MRS` issued against verified `100.00 USD` custodian deposit):**
+   - **Mint (`100.00 UNI` issued against verified `100.00 USD` custodian deposit):**
      - *Earth correspondent DB (`USD`):* `DR CUSTODIAN_RESERVE_USD 10000` / `CR BANK_OF_MARS_VOSTRO_USD 10000`
-     - *Mars DB (`MRS` issuance, matched 1:1 against verified USD reserves in `reserve_attestations`):* `DR RESERVE_BACKING_MRS 10000` / `CR Customer CHECKING 10000`
-   - **M2M transfer (`150.00 MRS`, fee `0.50 MRS`):**
+     - *Mars DB (`UNI` issuance, matched 1:1 against verified USD reserves in `reserve_attestations`):* `DR RESERVE_BACKING_UNI 10000` / `CR Customer CHECKING 10000`
+   - **M2M transfer (`150.00 UNI`, fee `0.50 UNI`):**
      - `DR Sender CHECKING 15050`
      - `CR Recipient CHECKING 15000`
      - `CR FEE_INCOME 50`
-   - **M2E initiate (`150.00 MRS`, fee `1.50 MRS`):**
+   - **M2E initiate (`150.00 UNI`, fee `1.50 UNI`):**
      - `DR Sender CHECKING 15150`
      - `CR EARTH_CLEARING_OUT 15000`
      - `CR FEE_INCOME 150`
-   - **M2E settled on verified Earth ack (`MRS` leg on Mars; paired `USD` payout leg on Earth correspondent):**
-     - *Mars:* `DR EARTH_CLEARING_OUT 15000` / `CR RESERVE_BACKING_MRS 15000`
+   - **M2E settled on verified Earth ack (`UNI` leg on Mars; paired `USD` payout leg on Earth correspondent):**
+     - *Mars:* `DR EARTH_CLEARING_OUT 15000` / `CR RESERVE_BACKING_UNI 15000`
      - *Earth:* `DR BANK_OF_MARS_VOSTRO_USD 15000` / `CR CUSTOMER_FUNDING/PAYOUT_USD 15000`
-   - **E2M receive on Mars (after Earth collects `GBP`, converts `GBP → USD → MRS`):**
-     - *Mars:* `DR RESERVE_BACKING_MRS 15000` / `CR EARTH_CLEARING_IN 15000`, followed immediately by `DR EARTH_CLEARING_IN 15000` / `CR Recipient CHECKING 15000` (keeping `EARTH_CLEARING_IN` strictly gross while in-flight!)
+   - **E2M receive on Mars (after Earth collects `GBP`, converts `GBP → USD → UNI`):**
+     - *Mars:* `DR RESERVE_BACKING_UNI 15000` / `CR EARTH_CLEARING_IN 15000`, followed immediately by `DR EARTH_CLEARING_IN 15000` / `CR Recipient CHECKING 15000` (keeping `EARTH_CLEARING_IN` strictly gross while in-flight!)
    - **Reversal (compensating entry only):** new `journal_id` reversing each leg, `UNIQUE (reversal_of)` preventing double reversals.
 5. **External audit vs. internal attestation:** daily published hashes are `DAILY_INTERNAL` attestations, not audits. Real trust requires periodic `EXTERNAL_AUDIT` records checking off-ledger custodian liens/encumbrances.
 6. **Currency-board mechanics (HKD-inspired):** explicitly specify bilateral redemption/burn, >100% reserve buffer target (e.g., 102–105% T-bill/cash), strong/weak convertibility spread bounds, and conjunction-window redemption queues when Earth-side arbitrage halts for 14 sols.

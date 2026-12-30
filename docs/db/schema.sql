@@ -3,9 +3,9 @@
 -- Intended Flyway target: src/main/resources/db/migration/V1__mars_baseline.sql
 --
 -- Design guarantees:
---   1. Currency: MRS (Ares) — NON-ISO 4217 private/experimental currency code
+--   1. Currency: UNI (Universal Credit) — NON-ISO 4217 private/experimental currency code
 --      (avoids live ISO 4217 ARS Argentine Peso and Austral/ADA symbol collisions).
---      All amounts are integer minor units (BIGINT; 1 MRS = 100 cents). Never float.
+--      All amounts are integer minor units (BIGINT; 1 UNI = 100 cents). Never float.
 --   2. Dual-calendar time: instants stored as TIMESTAMPTZ (UTC); Mars Sol Date
 --      (msd_value_date) and Earth value_date set once at creation by a pure cut-off
 --      function (Allison & McEwen 2000). Ordering uses ledger sequence, never clocks.
@@ -138,14 +138,14 @@ CREATE TABLE accounts (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id             UUID REFERENCES users(id),     -- NULL iff system account
     -- Internal Mars clearing ID (NOT claimed as ISO 13616 IBAN; Earth uses external refs)
-    account_number      TEXT UNIQUE NOT NULL,          -- e.g. MRS-GALE-0001-000001
+    account_number      TEXT UNIQUE NOT NULL,          -- e.g. UNI-GALE-0001-000001
     type                TEXT NOT NULL CHECK (type IN (
         'CHECKING','SAVINGS',                          -- Customer liabilities (CREDIT normal)
         'EARTH_CLEARING_OUT','EARTH_CLEARING_IN',      -- Gross bilateral clearing (NEVER netted)
         'CARD_CLEARING',                               -- Phase 2 clearing
         'SUSPENSE',                                    -- Recon discrepancies (allow +/-)
         'RESERVE_USD','RESERVE_GBP','EARTH_NOSTRO_USD',-- Assets (DEBIT normal)
-        'RESERVE_BACKING_MRS',                         -- Currency-board backing asset (MRS leg, DEBIT normal)
+        'RESERVE_BACKING_UNI',                         -- Currency-board backing asset (UNI leg, DEBIT normal)
         'VAULT_CASH',                                  -- Phase 2 physical cash asset (DEBIT normal)
         'CORRESPONDENT_FEE_EXPENSE','BAD_DEBT',        -- Expenses (DEBIT normal)
         'ISSUANCE','EQUITY',                           -- Equity / contra issuance (CREDIT normal)
@@ -154,7 +154,7 @@ CREATE TABLE accounts (
     )),
     account_class       TEXT NOT NULL CHECK (account_class IN ('ASSET','LIABILITY','EQUITY','REVENUE','EXPENSE')),
     normal_side         TEXT NOT NULL CHECK (normal_side IN ('DEBIT','CREDIT')),
-    currency            CHAR(3) NOT NULL CHECK (currency IN ('MRS','USD','GBP')),
+    currency            CHAR(3) NOT NULL CHECK (currency IN ('UNI','USD','GBP')),
     status              TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','FROZEN','CLOSED')),
     allow_negative      BOOLEAN NOT NULL DEFAULT FALSE,
     -- Cached balance expressed in account's normal_side sign:
@@ -191,8 +191,8 @@ CREATE TABLE funding_instruments (
 -- ============ Exchange Rates & Quotes ============
 CREATE TABLE exchange_rates (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    base_currency       CHAR(3) NOT NULL CHECK (base_currency IN ('MRS','USD','GBP')),
-    quote_currency      CHAR(3) NOT NULL CHECK (quote_currency IN ('MRS','USD','GBP')),
+    base_currency       CHAR(3) NOT NULL CHECK (base_currency IN ('UNI','USD','GBP')),
+    quote_currency      CHAR(3) NOT NULL CHECK (quote_currency IN ('UNI','USD','GBP')),
     rate                NUMERIC(18,8) NOT NULL CHECK (rate > 0),
     effective_at        TIMESTAMPTZ NOT NULL,
     source              TEXT NOT NULL DEFAULT 'CURRENCY_BOARD_FEED',
@@ -208,8 +208,8 @@ CREATE TABLE transfer_quotes (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id             UUID NOT NULL REFERENCES users(id),
     direction           TEXT NOT NULL CHECK (direction IN ('MARS_TO_MARS','MARS_TO_EARTH','EARTH_TO_MARS')),
-    source_currency     CHAR(3) NOT NULL CHECK (source_currency IN ('MRS','USD','GBP')),
-    target_currency     CHAR(3) NOT NULL CHECK (target_currency IN ('MRS','USD','GBP')),
+    source_currency     CHAR(3) NOT NULL CHECK (source_currency IN ('UNI','USD','GBP')),
+    target_currency     CHAR(3) NOT NULL CHECK (target_currency IN ('UNI','USD','GBP')),
     amount_minor        BIGINT NOT NULL CHECK (amount_minor > 0),
     fee_minor           BIGINT NOT NULL CHECK (fee_minor >= 0),
     fx_rate             NUMERIC(18,8) NOT NULL CHECK (fx_rate > 0),
@@ -247,9 +247,9 @@ CREATE TABLE transfers (
     quote_id                    UUID REFERENCES transfer_quotes(id),
     amount_minor                BIGINT NOT NULL CHECK (amount_minor > 0),
     fee_minor                   BIGINT NOT NULL DEFAULT 0 CHECK (fee_minor >= 0),
-    currency                    CHAR(3) NOT NULL CHECK (currency IN ('MRS','USD','GBP')),
+    currency                    CHAR(3) NOT NULL CHECK (currency IN ('UNI','USD','GBP')),
     settlement_amount_minor     BIGINT CHECK (settlement_amount_minor IS NULL OR settlement_amount_minor > 0),
-    settlement_currency         CHAR(3) CHECK (settlement_currency IS NULL OR settlement_currency IN ('MRS','USD','GBP')),
+    settlement_currency         CHAR(3) CHECK (settlement_currency IS NULL OR settlement_currency IN ('UNI','USD','GBP')),
     fx_rate                     NUMERIC(18,8) CHECK (fx_rate IS NULL OR fx_rate > 0),
     value_date                  DATE NOT NULL,                            -- Earth UTC business date
     msd_value_date              BIGINT NOT NULL,                          -- Mars Sol Date value date
@@ -305,7 +305,7 @@ CREATE TABLE ledger_entries (
     source_id           UUID NOT NULL,
     side                TEXT NOT NULL CHECK (side IN ('DEBIT','CREDIT')),
     amount_minor        BIGINT NOT NULL CHECK (amount_minor > 0),
-    currency            CHAR(3) NOT NULL CHECK (currency IN ('MRS','USD','GBP')),
+    currency            CHAR(3) NOT NULL CHECK (currency IN ('UNI','USD','GBP')),
     value_date          DATE NOT NULL,
     msd_value_date      BIGINT NOT NULL,
     prev_entry_hash     TEXT,                          -- optional tamper-evident hash chain
@@ -574,7 +574,7 @@ CREATE TABLE reconciliation_breaks (
     transfer_id         UUID REFERENCES transfers(id),
     taxonomy            TEXT NOT NULL CHECK (taxonomy IN ('TIMING','FEE_VARIANCE','DUPLICATE','FX_ROUNDING','MISSING_LEG','UNKNOWN')),
     delta_minor         BIGINT NOT NULL,
-    currency            CHAR(3) NOT NULL CHECK (currency IN ('MRS','USD','GBP')),
+    currency            CHAR(3) NOT NULL CHECK (currency IN ('UNI','USD','GBP')),
     status              TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','ASSIGNED','RESOLVED','WRITTEN_OFF')),
     owner_id            UUID REFERENCES users(id),
     sla_due_at          TIMESTAMPTZ NOT NULL,
@@ -589,7 +589,7 @@ CREATE TABLE reserve_attestations (
     as_of_mars_msd      BIGINT NOT NULL,
     custodian_ref       TEXT NOT NULL,
     usd_reserves_minor  BIGINT NOT NULL CHECK (usd_reserves_minor >= 0),
-    mrs_supply_minor    BIGINT NOT NULL CHECK (mrs_supply_minor >= 0),
+    uni_supply_minor    BIGINT NOT NULL CHECK (uni_supply_minor >= 0),
     coverage_ratio_bps  INT NOT NULL CHECK (coverage_ratio_bps >= 0), -- 10000 = 100.00%
     attestation_kind    TEXT NOT NULL CHECK (attestation_kind IN ('DAILY_INTERNAL','EXTERNAL_AUDIT')),
     auditor_firm        TEXT,
@@ -661,27 +661,27 @@ ON CONFLICT (code) DO NOTHING;
 
 -- Full balance-sheet system accounts (explicit normal_side, gross clearing split)
 INSERT INTO accounts (account_number, type, account_class, normal_side, currency, allow_negative) VALUES
-  ('MRS-SYS-RESERVE-USD',      'RESERVE_USD',               'ASSET',     'DEBIT',  'USD', FALSE),
-  ('MRS-SYS-RESERVE-GBP',      'RESERVE_GBP',               'ASSET',     'DEBIT',  'GBP', FALSE),
-  ('MRS-SYS-RESERVE-BACK-MRS', 'RESERVE_BACKING_MRS',       'ASSET',     'DEBIT',  'MRS', FALSE),
-  ('MRS-SYS-NOSTRO-USD',       'EARTH_NOSTRO_USD',          'ASSET',     'DEBIT',  'USD', FALSE),
-  ('MRS-SYS-VAULT-CASH',       'VAULT_CASH',                'ASSET',     'DEBIT',  'MRS', FALSE),
-  ('MRS-SYS-ISSUANCE',         'ISSUANCE',                  'EQUITY',    'CREDIT', 'MRS', FALSE),
-  ('MRS-SYS-EQUITY',           'EQUITY',                    'EQUITY',    'CREDIT', 'MRS', FALSE),
-  ('MRS-SYS-EARTH-CLR-OUT',    'EARTH_CLEARING_OUT',        'LIABILITY', 'CREDIT', 'MRS', FALSE),
-  ('MRS-SYS-EARTH-CLR-IN',     'EARTH_CLEARING_IN',         'LIABILITY', 'CREDIT', 'MRS', FALSE),
-  ('MRS-SYS-CARD-CLR',         'CARD_CLEARING',             'LIABILITY', 'CREDIT', 'MRS', FALSE),
-  ('MRS-SYS-FEE-INCOME',       'FEE_INCOME',                'REVENUE',   'CREDIT', 'MRS', FALSE),
-  ('MRS-SYS-CORR-FEE-EXP',     'CORRESPONDENT_FEE_EXPENSE', 'EXPENSE',   'DEBIT',  'USD', FALSE),
-  ('MRS-SYS-BAD-DEBT',         'BAD_DEBT',                  'EXPENSE',   'DEBIT',  'MRS', FALSE),
-  ('MRS-SYS-SUSPENSE-MRS',     'SUSPENSE',                  'LIABILITY', 'CREDIT', 'MRS', TRUE),
-  ('MRS-SYS-FX-GAIN-LOSS-MRS', 'FX_GAIN_LOSS',              'REVENUE',   'CREDIT', 'MRS', TRUE)
+  ('UNI-SYS-RESERVE-USD',      'RESERVE_USD',               'ASSET',     'DEBIT',  'USD', FALSE),
+  ('UNI-SYS-RESERVE-GBP',      'RESERVE_GBP',               'ASSET',     'DEBIT',  'GBP', FALSE),
+  ('UNI-SYS-RESERVE-BACK-UNI', 'RESERVE_BACKING_UNI',       'ASSET',     'DEBIT',  'UNI', FALSE),
+  ('UNI-SYS-NOSTRO-USD',       'EARTH_NOSTRO_USD',          'ASSET',     'DEBIT',  'USD', FALSE),
+  ('UNI-SYS-VAULT-CASH',       'VAULT_CASH',                'ASSET',     'DEBIT',  'UNI', FALSE),
+  ('UNI-SYS-ISSUANCE',         'ISSUANCE',                  'EQUITY',    'CREDIT', 'UNI', FALSE),
+  ('UNI-SYS-EQUITY',           'EQUITY',                    'EQUITY',    'CREDIT', 'UNI', FALSE),
+  ('UNI-SYS-EARTH-CLR-OUT',    'EARTH_CLEARING_OUT',        'LIABILITY', 'CREDIT', 'UNI', FALSE),
+  ('UNI-SYS-EARTH-CLR-IN',     'EARTH_CLEARING_IN',         'LIABILITY', 'CREDIT', 'UNI', FALSE),
+  ('UNI-SYS-CARD-CLR',         'CARD_CLEARING',             'LIABILITY', 'CREDIT', 'UNI', FALSE),
+  ('UNI-SYS-FEE-INCOME',       'FEE_INCOME',                'REVENUE',   'CREDIT', 'UNI', FALSE),
+  ('UNI-SYS-CORR-FEE-EXP',     'CORRESPONDENT_FEE_EXPENSE', 'EXPENSE',   'DEBIT',  'USD', FALSE),
+  ('UNI-SYS-BAD-DEBT',         'BAD_DEBT',                  'EXPENSE',   'DEBIT',  'UNI', FALSE),
+  ('UNI-SYS-SUSPENSE-UNI',     'SUSPENSE',                  'LIABILITY', 'CREDIT', 'UNI', TRUE),
+  ('UNI-SYS-FX-GAIN-LOSS-UNI', 'FX_GAIN_LOSS',              'REVENUE',   'CREDIT', 'UNI', TRUE)
 ON CONFLICT (account_number) DO NOTHING;
 
--- Baseline peg rate: 1 MRS = 1.00 USD (currency board)
+-- Baseline peg rate: 1 UNI = 1.00 USD (currency board)
 INSERT INTO exchange_rates (base_currency, quote_currency, rate, effective_at, source) VALUES
-  ('MRS', 'USD', 1.00000000, '2026-01-01T00:00:00Z', 'CURRENCY_BOARD_PEG'),
-  ('USD', 'MRS', 1.00000000, '2026-01-01T00:00:00Z', 'CURRENCY_BOARD_PEG'),
+  ('UNI', 'USD', 1.00000000, '2026-01-01T00:00:00Z', 'CURRENCY_BOARD_PEG'),
+  ('USD', 'UNI', 1.00000000, '2026-01-01T00:00:00Z', 'CURRENCY_BOARD_PEG'),
   ('GBP', 'USD', 1.27000000, '2026-12-24T00:00:00Z', 'SIMULATED_FX_FEED'),
   ('USD', 'GBP', 0.78740157, '2026-12-24T00:00:00Z', 'SIMULATED_FX_FEED')
 ON CONFLICT (base_currency, quote_currency, effective_at) DO NOTHING;

@@ -104,11 +104,11 @@ public class DevDemoDataSeeder implements ApplicationRunner {
         UUID adminId = createUser(DEMO_ADMIN_EMAIL, "+14155550104", DEMO_ADMIN_PW, "MARS", "GALE", List.of("ADMIN", "OPS", "AUDITOR", "CUSTOMER"), now);
 
         // 2. Seed customer accounts & initial balanced issuance journals (DR ISSUANCE? No: ISSUANCE is CREDIT-normal;
-        //    use RESERVE_BACKING_MRS (ASSET/DEBIT) DEBIT -> Customer CHECKING/SAVINGS (LIABILITY/CREDIT))
-        UUID reserveMrs = systemAccounts.resolveSystemAccountId("RESERVE_BACKING_MRS", "MRS");
-        UUID ariaChecking = openFundedAccount(ariaId, "MRS-GALE-DEMO-0001", "CHECKING", 2_500_000L, reserveMrs, vd, now);
-        UUID ariaSavings = openFundedAccount(ariaId, "MRS-GALE-DEMO-0002", "SAVINGS", 10_000_000L, reserveMrs, vd, now);
-        UUID kaelChecking = openFundedAccount(kaelId, "MRS-HELLAS-DEMO-0001", "CHECKING", 1_850_000L, reserveMrs, vd, now);
+        //    use RESERVE_BACKING_UNI (ASSET/DEBIT) DEBIT -> Customer CHECKING/SAVINGS (LIABILITY/CREDIT))
+        UUID reserveUni = systemAccounts.resolveSystemAccountId("RESERVE_BACKING_UNI", "UNI");
+        UUID ariaChecking = openFundedAccount(ariaId, "UNI-GALE-DEMO-0001", "CHECKING", 2_500_000L, reserveUni, vd, now);
+        UUID ariaSavings = openFundedAccount(ariaId, "UNI-GALE-DEMO-0002", "SAVINGS", 10_000_000L, reserveUni, vd, now);
+        UUID kaelChecking = openFundedAccount(kaelId, "UNI-HELLAS-DEMO-0001", "CHECKING", 1_850_000L, reserveUni, vd, now);
 
         // Funding instrument for E2M demo
         accountRepo.insertFundingInstrument(
@@ -124,22 +124,22 @@ public class DevDemoDataSeeder implements ApplicationRunner {
         UUID tSettledM2m = insertSampleTransfer(
                 ariaId, "MARS_TO_MARS", "INTERNAL", "SETTLED",
                 ariaChecking, kaelChecking, null,
-                125_000L, 50L, "MRS", 125_000L, "MRS",
+                125_000L, 50L, "UNI", 125_000L, "UNI",
                 vd, "demo-m2m-1", now.minus(Duration.ofDays(4)), now.minus(Duration.ofDays(4)).plusSeconds(2));
         UUID tSettledM2e = insertSampleTransfer(
                 ariaId, "MARS_TO_EARTH", "INTERPLANETARY", "SETTLED",
                 ariaChecking, null, "GB-****-8841",
-                450_000L, 150L, "MRS", 450_000L, "USD",
+                450_000L, 150L, "UNI", 450_000L, "USD",
                 vd, "demo-m2e-1", now.minus(Duration.ofDays(2)), now.minus(Duration.ofDays(2)).plusSeconds(612));
         UUID tQueuedM2e = insertSampleTransfer(
                 kaelId, "MARS_TO_EARTH", "INTERPLANETARY", "QUEUED_FOR_EARTH",
                 kaelChecking, null, "US-****-3310",
-                88_000L, 150L, "MRS", 88_000L, "USD",
+                88_000L, 150L, "UNI", 88_000L, "USD",
                 vd, "demo-m2e-2", now.minus(Duration.ofMinutes(25)), null);
         UUID tDlqM2e = insertSampleTransfer(
                 kaelId, "MARS_TO_EARTH", "INTERPLANETARY", "DEAD_LETTER",
                 kaelChecking, null, "GB-****-9902",
-                32_000L, 150L, "MRS", 32_000L, "USD",
+                32_000L, 150L, "UNI", 32_000L, "USD",
                 vd, "demo-m2e-dlq", now.minus(Duration.ofHours(6)), null);
         jdbc.sql("UPDATE transfers SET failure_code = 'WIRE_TRANSPORT_ERROR' WHERE id = :id")
                 .param("id", tDlqM2e).update();
@@ -196,7 +196,7 @@ public class DevDemoDataSeeder implements ApplicationRunner {
                         INSERT INTO reconciliation_breaks (
                             id, run_id, transfer_id, taxonomy, delta_minor, currency, status, sla_due_at, created_at
                         ) VALUES (
-                            :id, :runId, :tid, 'TIMING', 32000, 'MRS', 'OPEN', :sla, :now
+                            :id, :runId, :tid, 'TIMING', 32000, 'UNI', 'OPEN', :sla, :now
                         )
                         """)
                 .param("id", UUID.randomUUID())
@@ -231,14 +231,14 @@ public class DevDemoDataSeeder implements ApplicationRunner {
     }
 
     private UUID openFundedAccount(
-            UUID userId, String acctNum, String type, long initialBalanceMinor, UUID reserveMrs, ValueDate vd, Instant now) {
+            UUID userId, String acctNum, String type, long initialBalanceMinor, UUID reserveUni, ValueDate vd, Instant now) {
         UUID id = UUID.randomUUID();
-        accountRepo.insertCustomerAccount(id, userId, acctNum, type, Currency.MRS, now);
+        accountRepo.insertCustomerAccount(id, userId, acctNum, type, Currency.UNI, now);
         journalPoster.postJournal(
                 UUID.randomUUID(), null, "ISSUANCE", id, vd, now,
                 List.of(
-                        new JournalLeg(reserveMrs, LedgerSide.DEBIT, initialBalanceMinor, Currency.MRS),
-                        new JournalLeg(id, LedgerSide.CREDIT, initialBalanceMinor, Currency.MRS)));
+                        new JournalLeg(reserveUni, LedgerSide.DEBIT, initialBalanceMinor, Currency.UNI),
+                        new JournalLeg(id, LedgerSide.CREDIT, initialBalanceMinor, Currency.UNI)));
         return id;
     }
 

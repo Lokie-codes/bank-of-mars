@@ -29,7 +29,7 @@ export function sendM2M(token, fromAccountId, toAccountId, amountMinor, idemKey 
       fromAccountId,
       toAccountId,
       amountMinor,
-      currency: 'MRS',
+      currency: 'UNI',
     }),
     {
       headers: authHeaders(token, idemKey),
@@ -48,7 +48,7 @@ export function createQuoteAndM2E(token, fromAccountId, amountMinor = 15000) {
     `${BASE_URL}/transfers/quote`,
     JSON.stringify({
       direction: 'MARS_TO_EARTH',
-      sourceCurrency: 'MRS',
+      sourceCurrency: 'UNI',
       targetCurrency: 'USD',
       amountMinor,
     }),
@@ -65,7 +65,7 @@ export function createQuoteAndM2E(token, fromAccountId, amountMinor = 15000) {
       toEarthAccountToken: 'tok_earth_load_dest_1234',
       quoteId: quote.quoteId,
       amountMinor,
-      currency: 'MRS',
+      currency: 'UNI',
     }),
     {
       headers: authHeaders(token, uuidV4()),

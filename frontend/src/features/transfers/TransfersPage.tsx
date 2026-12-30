@@ -88,19 +88,19 @@ export function TransfersPage() {
     () => fundingQuery.data?.items ?? [],
     [fundingQuery.data?.items],
   );
-  const mrsAccounts = useMemo(
-    () => accounts.filter((a) => a.currency === 'MRS' && a.status === 'ACTIVE'),
+  const uniAccounts = useMemo(
+    () => accounts.filter((a) => a.currency === 'UNI' && a.status === 'ACTIVE'),
     [accounts],
   );
 
   useEffect(() => {
-    if (!fromAccountId && mrsAccounts[0]) {
-      setFromAccountId(mrsAccounts[0].id);
+    if (!fromAccountId && uniAccounts[0]) {
+      setFromAccountId(uniAccounts[0].id);
     }
-    if (!toAccountId && mrsAccounts[0]) {
-      setToAccountId(mrsAccounts[1]?.id ?? mrsAccounts[0].id);
+    if (!toAccountId && uniAccounts[0]) {
+      setToAccountId(uniAccounts[1]?.id ?? uniAccounts[0].id);
     }
-  }, [fromAccountId, toAccountId, mrsAccounts]);
+  }, [fromAccountId, toAccountId, uniAccounts]);
 
   useEffect(() => {
     if (!fromFundingId && fundingInstruments[0]) {
@@ -115,9 +115,9 @@ export function TransfersPage() {
   const selectedSourceAccount = accounts.find((a) => a.id === fromAccountId) ?? null;
 
   const quoteCurrencies = useMemo<{ source: Currency; target: Currency }>(() => {
-    if (mode === 'MARS_TO_MARS') return { source: 'MRS', target: 'MRS' };
-    if (mode === 'MARS_TO_EARTH') return { source: 'MRS', target: earthTargetCurrency };
-    return { source: e2mSourceCurrency, target: 'MRS' };
+    if (mode === 'MARS_TO_MARS') return { source: 'UNI', target: 'UNI' };
+    if (mode === 'MARS_TO_EARTH') return { source: 'UNI', target: earthTargetCurrency };
+    return { source: e2mSourceCurrency, target: 'UNI' };
   }, [mode, earthTargetCurrency, e2mSourceCurrency]);
 
   // Debounced live quote fetch for authoritative fees, FX rate, cut-off rollover & ETA
@@ -203,7 +203,7 @@ export function TransfersPage() {
             fromAccountId,
             toAccountId: toAccountId.trim(),
             amountMinor: amount,
-            currency: 'MRS',
+            currency: 'UNI',
             note: trimmedNote,
           },
           key,
@@ -219,7 +219,7 @@ export function TransfersPage() {
             toEarthAccountToken: toEarthToken.trim(),
             quoteId: quote.quoteId,
             amountMinor: amount,
-            currency: 'MRS',
+            currency: 'UNI',
             note: trimmedNote,
           },
           key,
@@ -294,8 +294,8 @@ export function TransfersPage() {
             {quote
               ? `1.0000 ${quote.sourceCurrency} = ${formatFxRate(quote.fxRate, 4)} ${quote.targetCurrency}`
               : mode === 'MARS_TO_MARS'
-                ? '1.0000 MRS = 1.0000 MRS'
-                : '1.0000 MRS = 1.0000 USD'}
+                ? '1.0000 UNI = 1.0000 UNI'
+                : '1.0000 UNI = 1.0000 USD'}
           </span>
           {quote ? (
             <span className="font-mono text-mono-sm text-on-surface-variant" title={`Exact rate: ${quote.fxRate}`}>
@@ -458,13 +458,13 @@ export function TransfersPage() {
 
           {mode === 'MARS_TO_EARTH' ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <FieldShell label="Source MRS Account" htmlFor="tx-m2e-from" className="md:col-span-2">
+              <FieldShell label="Source UNI Account" htmlFor="tx-m2e-from" className="md:col-span-2">
                 <Select
                   id="tx-m2e-from"
                   value={fromAccountId}
                   onChange={(e) => setFromAccountId(e.target.value)}
                 >
-                  {mrsAccounts.map((acc) => (
+                  {uniAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
                       {acc.accountNumber} ({formatMinor(acc.balanceMinor, acc.currency)})
                     </option>
@@ -540,7 +540,7 @@ export function TransfersPage() {
                       value={toAccountId}
                       onChange={(e) => setToAccountId(e.target.value)}
                     >
-                      {mrsAccounts.map((acc) => (
+                      {uniAccounts.map((acc) => (
                         <option key={acc.id} value={acc.id}>
                           {acc.accountNumber}
                         </option>
@@ -554,13 +554,13 @@ export function TransfersPage() {
 
           {mode === 'MARS_TO_MARS' ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <FieldShell label="From Account (MRS)" htmlFor="tx-m2m-from">
+              <FieldShell label="From Account (UNI)" htmlFor="tx-m2m-from">
                 <Select
                   id="tx-m2m-from"
                   value={fromAccountId}
                   onChange={(e) => setFromAccountId(e.target.value)}
                 >
-                  {mrsAccounts.map((acc) => (
+                  {uniAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
                       {acc.accountNumber} ({formatMinor(acc.balanceMinor, acc.currency)})
                     </option>

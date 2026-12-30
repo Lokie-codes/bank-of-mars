@@ -33,8 +33,8 @@ class AnalyticsServiceIT extends BaseIntegrationTest {
                 .orElseThrow();
 
         UUID u1 = insertUser("an-1-" + UUID.randomUUID() + "@mars.local", "GALE");
-        UUID a1 = insertAccount(u1, "MRS-GALE-A1-" + UUID.randomUUID().toString().substring(0, 6), 50_000L);
-        UUID a2 = insertAccount(u1, "MRS-GALE-A2-" + UUID.randomUUID().toString().substring(0, 6), 25_000L);
+        UUID a1 = insertAccount(u1, "UNI-GALE-A1-" + UUID.randomUUID().toString().substring(0, 6), 50_000L);
+        UUID a2 = insertAccount(u1, "UNI-GALE-A2-" + UUID.randomUUID().toString().substring(0, 6), 25_000L);
         insertTransfer(u1, a1, a2, 1_000L, 50L, "SETTLED");
         insertTransfer(u1, a1, a2, 2_000L, 50L, "SETTLED");
 
@@ -82,7 +82,7 @@ class AnalyticsServiceIT extends BaseIntegrationTest {
                         INSERT INTO accounts (id, user_id, account_number, type, account_class, normal_side,
                                               currency, status, allow_negative, balance_minor, version, created_at, updated_at)
                         VALUES (:id, :uid, :num, 'CHECKING', 'LIABILITY', 'CREDIT',
-                                'MRS', 'ACTIVE', FALSE, :bal, 0, :now, :now)
+                                'UNI', 'ACTIVE', FALSE, :bal, 0, :now, :now)
                         """)
                 .param("id", id).param("uid", userId).param("num", acctNum)
                 .param("bal", bal).param("now", Timestamp.from(NOW)).update();
@@ -98,7 +98,7 @@ class AnalyticsServiceIT extends BaseIntegrationTest {
                             cutoff_rule_version, idempotency_key, created_at, updated_at
                         ) VALUES (
                             :id, :uid, 'MARS_TO_MARS', 'INTERNAL', :status, :fromId, :toId,
-                            :amt, :fee, 'MRS', :vd, 54384, 'MTC_1800_V1', :idem, :now, :now
+                            :amt, :fee, 'UNI', :vd, 54384, 'MTC_1800_V1', :idem, :now, :now
                         )
                         """)
                 .param("id", id).param("uid", userId).param("status", status)

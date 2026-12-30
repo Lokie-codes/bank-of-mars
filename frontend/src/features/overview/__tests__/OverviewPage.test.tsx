@@ -29,8 +29,8 @@ function renderOverview() {
 }
 
 describe('OverviewPage', () => {
-  it('computes exact MRS net worth across accounts and opens Journey Drawer on row click', async () => {
-    const mrsAccId = '11111111-1111-4111-8111-111111111111';
+  it('computes exact UNI net worth across accounts and opens Journey Drawer on row click', async () => {
+    const uniAccId = '11111111-1111-4111-8111-111111111111';
     const gbpAccId = '22222222-2222-4222-8222-222222222222';
     const txId = '33333333-3333-4333-8333-333333333333';
 
@@ -40,14 +40,14 @@ describe('OverviewPage', () => {
         HttpResponse.json({
           items: [
             {
-              id: mrsAccId,
+              id: uniAccId,
               accountNumber: 'MARS-0482-M',
               type: 'CHECKING',
               accountClass: 'LIABILITY',
               normalSide: 'CREDIT',
-              currency: 'MRS',
+              currency: 'UNI',
               status: 'ACTIVE',
-              balanceMinor: 1000000, // 10,000.00 MRS
+              balanceMinor: 1000000, // 10,000.00 UNI
             },
             {
               id: gbpAccId,
@@ -57,7 +57,7 @@ describe('OverviewPage', () => {
               normalSide: 'CREDIT',
               currency: 'GBP',
               status: 'ACTIVE',
-              balanceMinor: 100000, // 1,000.00 GBP -> 1,270.00 MRS
+              balanceMinor: 100000, // 1,000.00 GBP -> 1,270.00 UNI
             },
           ],
           hasMore: false,
@@ -70,11 +70,11 @@ describe('OverviewPage', () => {
               id: txId,
               direction: 'MARS_TO_EARTH',
               status: 'IN_TRANSIT',
-              fromAccountId: mrsAccId,
+              fromAccountId: uniAccId,
               toEarthMasked: 'CH93-****-5295-7',
               amountMinor: 145000,
               feeMinor: 150,
-              currency: 'MRS',
+              currency: 'UNI',
               settlementAmountMinor: 144850,
               settlementCurrency: 'USD',
               fxRate: '1.00000000',
@@ -115,9 +115,9 @@ describe('OverviewPage', () => {
     const user = userEvent.setup();
     renderOverview();
 
-    // 10,000.00 + 1,270.00 = 11,270.00 MRS
+    // 10,000.00 + 1,270.00 = 11,270.00 UNI
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: '11,270.00 MRS' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: '11,270.00 UNI' })).toBeInTheDocument();
     });
     expect(screen.getByText('≈ $11,270.00 USD')).toBeInTheDocument();
 

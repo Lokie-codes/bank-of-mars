@@ -31,7 +31,7 @@ export function OpenAccountModal({ open, onClose }: { open: boolean; onClose: ()
       open={open}
       onClose={onClose}
       title="Open Sovereign Reserve Account"
-      description="Opens a new MRS liability account under Martian Sovereign Charter 04. Requires active KYC status."
+      description="Opens a new UNI liability account under Martian Sovereign Charter 04. Requires active KYC status."
     >
       <div className="flex flex-col gap-5">
         {mutation.isError ? (
@@ -48,7 +48,7 @@ export function OpenAccountModal({ open, onClose }: { open: boolean; onClose: ()
         <FieldShell
           label="Account type"
           htmlFor="open-account-type"
-          hint="All newly opened reserve accounts settle in Martian Ares (MRS)."
+          hint="All newly opened reserve accounts settle in Universal Credit (UNI)."
         >
           <Select
             id="open-account-type"

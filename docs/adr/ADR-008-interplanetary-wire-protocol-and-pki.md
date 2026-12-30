@@ -20,7 +20,7 @@ Baseline docs used **symmetric HMAC** for interplanetary settlement messages (`B
      "distanceKm": 146460000,
      "modelledOwltMs": 488540,
      "amountMinor": 15000,
-     "currency": "MRS",
+     "currency": "UNI",
      "settlementCurrency": "USD",
      "fxRate": "1.00000000",
      "toEarthAccountRef": "tok_ext_...",

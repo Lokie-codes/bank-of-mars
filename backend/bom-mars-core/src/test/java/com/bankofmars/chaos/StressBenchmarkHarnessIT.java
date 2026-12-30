@@ -59,10 +59,10 @@ class StressBenchmarkHarnessIT extends BaseIntegrationTest {
         List<UUID> senders = new ArrayList<>();
         List<UUID> receivers = new ArrayList<>();
         for (int i = 0; i < accountPairs; i++) {
-            senders.add(insertAccount(userId, "MRS-B-S-" + i + "-" + UUID.randomUUID().toString().substring(0, 4), 100_000_000L));
-            receivers.add(insertAccount(userId, "MRS-B-R-" + i + "-" + UUID.randomUUID().toString().substring(0, 4), 100_000_000L));
+            senders.add(insertAccount(userId, "UNI-B-S-" + i + "-" + UUID.randomUUID().toString().substring(0, 4), 100_000_000L));
+            receivers.add(insertAccount(userId, "UNI-B-R-" + i + "-" + UUID.randomUUID().toString().substring(0, 4), 100_000_000L));
         }
-        UUID feeAcct = ownerJdbc().sql("SELECT id FROM accounts WHERE account_number = 'MRS-SYS-FEE-INCOME'")
+        UUID feeAcct = ownerJdbc().sql("SELECT id FROM accounts WHERE account_number = 'UNI-SYS-FEE-INCOME'")
                 .query(UUID.class).single();
 
         JournalPoster poster = new JournalPoster(appJdbc(), new JdbcTemplate(PostgresTestContainer.appDataSource()));
@@ -92,9 +92,9 @@ class StressBenchmarkHarnessIT extends BaseIntegrationTest {
                             appTx().executeWithoutResult(status -> poster.postJournal(
                                     UUID.randomUUID(), null, "TRANSFER", UUID.randomUUID(), vd, NOW,
                                     List.of(
-                                            new JournalLeg(from, LedgerSide.DEBIT, 150L, Currency.MRS),
-                                            new JournalLeg(to, LedgerSide.CREDIT, 100L, Currency.MRS),
-                                            new JournalLeg(feeAcct, LedgerSide.CREDIT, 50L, Currency.MRS))));
+                                            new JournalLeg(from, LedgerSide.DEBIT, 150L, Currency.UNI),
+                                            new JournalLeg(to, LedgerSide.CREDIT, 100L, Currency.UNI),
+                                            new JournalLeg(feeAcct, LedgerSide.CREDIT, 50L, Currency.UNI))));
                             ledgerLatenciesMicros.add((System.nanoTime() - t0) / 1_000L);
                         } catch (Exception e) {
                             ledgerErrors.incrementAndGet();
@@ -139,7 +139,7 @@ class StressBenchmarkHarnessIT extends BaseIntegrationTest {
                                     .distanceKm(146_460_000L)
                                     .modelledOwltMs(488_540)
                                     .amountMinor(10_000L)
-                                    .currency("MRS")
+                                    .currency("UNI")
                                     .settlementCurrency("USD")
                                     .fxRate("1.00000000")
                                     .toEarthAccountRef("tok_bench_" + idx)
@@ -171,7 +171,7 @@ class StressBenchmarkHarnessIT extends BaseIntegrationTest {
         // 3. Invariant checks
         Long netImbalance = ownerJdbc().sql("""
                         SELECT COALESCE(SUM(CASE WHEN side = 'CREDIT' THEN amount_minor ELSE -amount_minor END), 0)
-                        FROM ledger_entries WHERE currency = 'MRS'
+                        FROM ledger_entries WHERE currency = 'UNI'
                         """).query(Long.class).single();
         Long negativeAccounts = ownerJdbc().sql("""
                         SELECT count(*) FROM accounts WHERE allow_negative = FALSE AND balance_minor < 0
@@ -237,7 +237,7 @@ class StressBenchmarkHarnessIT extends BaseIntegrationTest {
                         INSERT INTO accounts (id, user_id, account_number, type, account_class, normal_side,
                                               currency, status, allow_negative, balance_minor, version, created_at, updated_at)
                         VALUES (:id, :uid, :num, 'CHECKING', 'LIABILITY', 'CREDIT',
-                                'MRS', 'ACTIVE', FALSE, :bal, 0, :now, :now)
+                                'UNI', 'ACTIVE', FALSE, :bal, 0, :now, :now)
                         """)
                 .param("id", id).param("uid", userId).param("num", acctNum)
                 .param("bal", initialBalance).param("now", Timestamp.from(NOW)).update();

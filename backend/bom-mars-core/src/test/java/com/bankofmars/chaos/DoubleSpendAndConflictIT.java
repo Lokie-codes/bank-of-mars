@@ -65,9 +65,9 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
         UUID userId = insertUser("drain-" + UUID.randomUUID() + "@mars.local");
         // Starting balance: 10,000 minor. Each debit: 1,000 amount + 50 fee = 1,050 total.
         // Floor(10,000 / 1,050) = 9 successes, remainder = 550.
-        UUID victim = insertAccount(userId, "MRS-GALE-DS-" + UUID.randomUUID().toString().substring(0, 6), 10_000L);
-        UUID dest = insertAccount(userId, "MRS-GALE-TO-" + UUID.randomUUID().toString().substring(0, 6), 0L);
-        UUID feeAcct = ownerJdbc().sql("SELECT id FROM accounts WHERE account_number = 'MRS-SYS-FEE-INCOME'")
+        UUID victim = insertAccount(userId, "UNI-GALE-DS-" + UUID.randomUUID().toString().substring(0, 6), 10_000L);
+        UUID dest = insertAccount(userId, "UNI-GALE-TO-" + UUID.randomUUID().toString().substring(0, 6), 0L);
+        UUID feeAcct = ownerJdbc().sql("SELECT id FROM accounts WHERE account_number = 'UNI-SYS-FEE-INCOME'")
                 .query(UUID.class).single();
 
         JournalPoster poster = new JournalPoster(appJdbc(), new JdbcTemplate(PostgresTestContainer.appDataSource()));
@@ -89,9 +89,9 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
                         appTx().executeWithoutResult(status -> poster.postJournal(
                                 UUID.randomUUID(), null, "TRANSFER", UUID.randomUUID(), vd, FIXED_NOW,
                                 List.of(
-                                        new JournalLeg(victim, LedgerSide.DEBIT, 1_050L, Currency.MRS),
-                                        new JournalLeg(dest, LedgerSide.CREDIT, 1_000L, Currency.MRS),
-                                        new JournalLeg(feeAcct, LedgerSide.CREDIT, 50L, Currency.MRS))));
+                                        new JournalLeg(victim, LedgerSide.DEBIT, 1_050L, Currency.UNI),
+                                        new JournalLeg(dest, LedgerSide.CREDIT, 1_000L, Currency.UNI),
+                                        new JournalLeg(feeAcct, LedgerSide.CREDIT, 50L, Currency.UNI))));
                         succeeded.incrementAndGet();
                     } catch (DomainException ex) {
                         if (ex.getCode() == ErrorCode.INSUFFICIENT_FUNDS) {
@@ -122,7 +122,7 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
 
         Long netImbalance = ownerJdbc().sql("""
                         SELECT COALESCE(SUM(CASE WHEN side = 'CREDIT' THEN amount_minor ELSE -amount_minor END), 0)
-                        FROM ledger_entries WHERE currency = 'MRS'
+                        FROM ledger_entries WHERE currency = 'UNI'
                         """)
                 .query(Long.class).single();
         assertThat(netImbalance).isZero();
@@ -174,7 +174,7 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
         TimeAndLinkService timeSvc = new TimeAndLinkService(clock, new ConjunctionCalendarRepository(appJdbc()));
         QuoteService quotes = new QuoteService(appJdbc(), timeSvc, props(), clock);
 
-        var q = quotes.createQuote(alice, TransferDirection.MARS_TO_EARTH, Currency.MRS, Currency.USD, 15_000L);
+        var q = quotes.createQuote(alice, TransferDirection.MARS_TO_EARTH, Currency.UNI, Currency.USD, 15_000L);
         assertThat(q.feeMinor()).isEqualTo(150L);
         assertThat(q.settlementMinor()).isEqualTo(15_000L);
 
@@ -196,7 +196,7 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
                 .extracting("code").isEqualTo(ErrorCode.ILLEGAL_STATE_TRANSITION);
 
         // Expired quote rejected
-        var qExp = quotes.createQuote(alice, TransferDirection.MARS_TO_EARTH, Currency.MRS, Currency.USD, 5_000L);
+        var qExp = quotes.createQuote(alice, TransferDirection.MARS_TO_EARTH, Currency.UNI, Currency.USD, 5_000L);
         QuoteService laterQuotes = new QuoteService(appJdbc(), timeSvc, props(), Clock.fixed(FIXED_NOW.plus(Duration.ofMinutes(6)), ZoneOffset.UTC));
         assertThatThrownBy(() -> appTx().execute(s -> laterQuotes.requireAndConsumeQuote(qExp.quoteId(), alice, TransferDirection.MARS_TO_EARTH)))
                 .isInstanceOf(DomainException.class)
@@ -241,8 +241,8 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
     @Test
     void transferNotesEncryptsWithAesGcmAndSupportsGdprErasure() {
         UUID userId = insertUser("notes-" + UUID.randomUUID() + "@mars.local");
-        UUID acctId = insertAccount(userId, "MRS-GALE-NT-" + UUID.randomUUID().toString().substring(0, 6), 10_000L);
-        UUID toAcctId = insertAccount(userId, "MRS-GALE-NR-" + UUID.randomUUID().toString().substring(0, 6), 0L);
+        UUID acctId = insertAccount(userId, "UNI-GALE-NT-" + UUID.randomUUID().toString().substring(0, 6), 10_000L);
+        UUID toAcctId = insertAccount(userId, "UNI-GALE-NR-" + UUID.randomUUID().toString().substring(0, 6), 0L);
         UUID transferId = UUID.randomUUID();
         ownerJdbc().sql("""
                         INSERT INTO transfers (
@@ -251,7 +251,7 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
                             cutoff_rule_version, idempotency_key, created_at, updated_at
                         ) VALUES (
                             :id, :uid, 'MARS_TO_MARS', 'INTERNAL', 'SETTLED', :acct, :toAcct,
-                            100, 0, 'MRS', :vd, 54382, 'MTC_1800_V1', :idem, :now, :now
+                            100, 0, 'UNI', :vd, 54382, 'MTC_1800_V1', :idem, :now, :now
                         )
                         """)
                 .param("id", transferId)
@@ -295,7 +295,7 @@ class DoubleSpendAndConflictIT extends BaseIntegrationTest {
                         INSERT INTO accounts (id, user_id, account_number, type, account_class, normal_side,
                                               currency, status, allow_negative, balance_minor, version, created_at, updated_at)
                         VALUES (:id, :uid, :num, 'CHECKING', 'LIABILITY', 'CREDIT',
-                                'MRS', 'ACTIVE', FALSE, :bal, 0, :now, :now)
+                                'UNI', 'ACTIVE', FALSE, :bal, 0, :now, :now)
                         """)
                 .param("id", id).param("uid", userId).param("num", acctNum)
                 .param("bal", initialBalance).param("now", Timestamp.from(FIXED_NOW)).update();

@@ -169,7 +169,7 @@ public class EarthWireController {
         }
 
         long amountMinor = env.amountMinor() == null ? 0L : env.amountMinor();
-        String currency = env.currency() == null ? "MRS" : env.currency();
+        String currency = env.currency() == null ? "UNI" : env.currency();
         String direction = env.kind() == WireMessageKind.MARS_TO_EARTH_PAYMENT || env.kind() == null
                 ? "MARS_TO_EARTH"
                 : env.kind().name();
@@ -200,7 +200,7 @@ public class EarthWireController {
                 .update();
 
         // Post gross Earth clearing journal so bilateral reconciliation matches Mars (ADR-004)
-        if (earthLedger != null && amountMinor > 0 && "MRS".equals(currency)) {
+        if (earthLedger != null && amountMinor > 0 && "UNI".equals(currency)) {
             postClearingJournal(env.earthRef(), amountMinor, currency, now);
         }
 

@@ -130,7 +130,7 @@ export function AccountsPage() {
         ) : accounts.length === 0 ? (
           <EmptyState
             title="No accounts opened yet"
-            description="Open a primary MRS checking or savings reserve account to begin transacting."
+            description="Open a primary UNI checking or savings reserve account to begin transacting."
             action={<Button onClick={() => setOpenAccountModal(true)}>Open Primary Account</Button>}
           />
         ) : (

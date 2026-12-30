@@ -70,9 +70,9 @@ public class ReconciliationService {
     public ReconRunDto runGrossReconciliation(long earthReportedOutMinor, long earthReportedInMinor) {
         Instant now = clock.instant();
         long msd = timeAndLink.assignValueDate(now).msdValueDate();
-        long marsOut = systemAccounts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "MRS");
-        long marsIn = systemAccounts.sumSystemBalanceByType("EARTH_CLEARING_IN", "MRS");
-        long suspense = systemAccounts.sumSystemBalanceByType("SUSPENSE", "MRS");
+        long marsOut = systemAccounts.sumSystemBalanceByType("EARTH_CLEARING_OUT", "UNI");
+        long marsIn = systemAccounts.sumSystemBalanceByType("EARTH_CLEARING_IN", "UNI");
+        long suspense = systemAccounts.sumSystemBalanceByType("SUSPENSE", "UNI");
 
         long diffOut = marsOut - earthReportedOutMinor;
         long diffIn = marsIn - earthReportedInMinor;

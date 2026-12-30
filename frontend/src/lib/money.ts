@@ -42,7 +42,7 @@ function groupInteger(digits: string): string {
 }
 
 export interface FormatMinorOptions {
-  /** Include currency ticker suffix (e.g. " MRS"). Default true. */
+  /** Include currency ticker suffix (e.g. " UNI"). Default true. */
   showCode?: boolean;
   /** Prefix symbol for USD/GBP (e.g. "$"). Default false. */
   showSymbol?: boolean;
@@ -121,13 +121,13 @@ export function convertMinorIndicative(minorInput: number | bigint, rate: string
 }
 
 /**
- * Convert an MRS-equivalent bigint total across accounts strictly for display KPIs.
+ * Convert an UNI-equivalent bigint total across accounts strictly for display KPIs.
  */
-export function sumAccountsInMrsIndicative(
+export function sumAccountsInUniIndicative(
   accounts: ReadonlyArray<{ balanceMinor: number | bigint; currency: CurrencyCode }>,
 ): bigint {
   return accounts.reduce((acc, account) => {
-    const rate = CURRENCIES[account.currency].indicativeToMrsRate;
+    const rate = CURRENCIES[account.currency].indicativeToUniRate;
     return acc + convertMinorIndicative(account.balanceMinor, rate);
   }, 0n);
 }

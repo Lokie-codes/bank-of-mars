@@ -73,7 +73,7 @@ Because launching fully reserved eliminates lending NIM, sustainability relies o
 
 ### 5.2 Conjunction Float & Bank-Run Controls
 - **14-sol trapped float policy:** Yield earned on `EARTH_CLEARING` balances during mandatory astronomical moratoriums is **disclosed publicly**; BoM commits to **max drain duration SLAs** after `moratorium_end` (removing any incentive to slow drain for extra float).
-- **Conjunction bank-run circuit breaker:** Because Earth-side arbitrage halts for 14 sols, mass pre-conjunction redemptions (`MRS → USD`) are managed via transparent liquidity tiers, staggered daily settlement queues if `queue_depth` threatens custodian settlement windows, and published reserve duration ladders (≥30% T+0 overnight cash, rest ≤90-day T-bills).
+- **Conjunction bank-run circuit breaker:** Because Earth-side arbitrage halts for 14 sols, mass pre-conjunction redemptions (`UNI → USD`) are managed via transparent liquidity tiers, staggered daily settlement queues if `queue_depth` threatens custodian settlement windows, and published reserve duration ladders (≥30% T+0 overnight cash, rest ≤90-day T-bills).
 - **External audit vs attestation:** Daily hashes are labeled `DAILY_INTERNAL`; independent CPA/audit firm signs `EXTERNAL_AUDIT` verifying off-ledger liens and encumbrances quarterly.
 
 ### 5.3 Product Metrics (North Star & Funnels)

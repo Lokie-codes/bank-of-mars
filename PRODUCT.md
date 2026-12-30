@@ -17,7 +17,7 @@ Full-stack two-planet core banking platform pairing a **React 19 + TypeScript + 
 ## Users & Roles
 
 - **Colonist (`CUSTOMER` — Gale, Hellas, Olympus):** Local instant M2M transfers, async M2E transfers, quotes, pre-dispatch cancel, ledger statements, notifications.
-- **Earth family (`CUSTOMER`):** Funding source, async E2M (`GBP → USD → MRS`) transfers, read-only `/api/v1/track/{shareToken}` journey lookup.
+- **Earth family (`CUSTOMER`):** Funding source, async E2M (`GBP → USD → UNI`) transfers, read-only `/api/v1/track/{shareToken}` journey lookup.
 - **Colony ops (`OPS`):** Queue inspection, four-eyes DLQ retry/abandon and conjunction calendar edits, reconciliation sync & break resolution, analytics, structured logs.
 - **Administrator (`ADMIN`):** All ops capabilities plus Ed25519 KeyRing rotation with `>= 21`-day overlap.
 - **Auditor / regulator (`AUDITOR`):** Read-only sequence-ordered ledger, reconciliation runs, analytics, logs, audit trail, and public `GET /api/v1/status`.
@@ -39,7 +39,7 @@ Bank of Mars is a full-stack two-planet core banking platform built around a rea
 
 - **Implemented v1 API & portal capabilities:** Auth & RBAC (`Argon2id`, RS256 JWT + rotating refresh + reuse family revocation + opt-in `BOM_REFRESH_COOKIE_ENABLED` `HttpOnly` cookie, anti-enumeration registration for duplicate email and phone, lockout `423`), accounts & funding instruments, double-entry ledger, pre-confirm quotes, instant M2M, async M2E/E2M (`202 Accepted`), pre-dispatch cancel, ops-only reverse, shareable `/track/{shareToken}`, bilateral gross reconciliation, `conjunction_calendar`, maker-checker governance, DLQ replay/abandon, Ed25519 KeyRing rotation, analytics endpoints, structured JSON ring-buffer `/api/v1/logs`, immutable `/api/v1/audit`, interactive Swagger UI (`/swagger-ui.html`, disabled by default in `application-prod.yml`), and the full React portal covering Overview, Accounts & Ledger (CSV export), Transfers & FX, Notifications, Public `/status`, and `/track/:shareToken`.
 - **Simulated Preview & Deferred to Phase 2+ (`docs/adr/ADR-012-offline-outpost-phase2.md`):** Portal routes for Colony Bonds (`/bonds`) and Cards & Credit (`/cards`) run on local typed mock adapters (`Simulated Preview`, zero impact on live balances). Real cards, PAN vaulting, PINs, offline NFC/hardware-token purses, batch payroll (`pain.001`), merchant acquiring, webhooks, ISO 20022 adapters, full KYC/OTP vendor integration, PDF exports, FX trading, loans, and `/sandbox/*` time-warp API remain deferred to Phase 2+.
-- **Domain defaults:** Non-ISO 4217 ASCII currency code `MRS` (`Ares`, subunit `cent`, `1 MRS = 1.00 USD`; seed FX `1 GBP = 1.27 USD`), Mars24 timekeeping (`Allison & McEwen 2000`, `18:00:00 MTC` half-open cut-off), JPL conjunction calendar (`2026-01-09`, `2028-03-21 UTC`, `~2030-05-25`).
+- **Domain defaults:** Non-ISO 4217 ASCII currency code `UNI` (`Universal Credit`, subunit `cent`, `1 UNI = 1.00 USD`; seed FX `1 GBP = 1.27 USD`), Mars24 timekeeping (`Allison & McEwen 2000`, `18:00:00 MTC` half-open cut-off), JPL conjunction calendar (`2026-01-09`, `2028-03-21 UTC`, `~2030-05-25`).
 
 ## Product Principles
 

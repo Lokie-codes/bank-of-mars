@@ -4,8 +4,8 @@ info:
   version: 2.2.0
   description: |
     Implemented v2.2 core banking API contract (Spring Boot 3 / Java 21, PostgreSQL 16, Ed25519 wire).
-    - Currency: **MRS** (Ares) — explicitly **non-ISO 4217** private ticker (avoids ARS Argentine Peso collision).
-    - Money: flat integer minor units (`amountMinor` int64; 1 MRS = 100 cents). Never floating-point.
+    - Currency: **UNI** (Universal Credit) — explicitly **non-ISO 4217** private ticker (avoids ARS Argentine Peso collision).
+    - Money: flat integer minor units (`amountMinor` int64; 1 UNI = 100 cents). Never floating-point.
     - Time: UTC RFC 3339 instants + explicit `valueDate` (Earth UTC date) + `msdValueDate` (integer Mars Sol Date, Allison & McEwen 2000).
     - Interplanetary transfers (Mars<->Earth) are asynchronous (`202 Accepted`) with structured parcel-style ETAs.
     - Every money-moving POST (transfers, cancel, reverse, DLQ replay) enforces user-scoped `Idempotency-Key` (>= 30-day TTL to survive 14-sol conjunctions).
@@ -1195,8 +1195,8 @@ components:
   schemas:
     Currency:
       type: string
-      enum: [MRS, USD, GBP]
-      description: MRS (Ares) is a non-ISO 4217 private ticker; USD/GBP are ISO 4217.
+      enum: [UNI, USD, GBP]
+      description: UNI (Universal Credit) is a non-ISO 4217 private ticker; USD/GBP are ISO 4217.
 
     TransferDirection:
       type: string
@@ -1342,7 +1342,7 @@ components:
         fromAccountId: { type: string, format: uuid }
         toAccountId: { type: string, format: uuid }
         amountMinor: { type: integer, format: int64, minimum: 1 }
-        currency: { type: string, enum: [MRS] }
+        currency: { type: string, enum: [UNI] }
         note: { type: string, maxLength: 280 }
 
     MarsToEarthTransferRequest:
@@ -1353,7 +1353,7 @@ components:
         toEarthAccountToken: { type: string, minLength: 8, maxLength: 128 }
         quoteId: { type: string, format: uuid }
         amountMinor: { type: integer, format: int64, minimum: 1 }
-        currency: { type: string, enum: [MRS] }
+        currency: { type: string, enum: [UNI] }
         note: { type: string, maxLength: 280 }
 
     EarthToMarsTransferRequest:
@@ -1364,7 +1364,7 @@ components:
         toAccountId: { type: string, format: uuid }
         quoteId: { type: string, format: uuid }
         amountMinor: { type: integer, format: int64, minimum: 1 }
-        currency: { type: string, enum: [USD, GBP, MRS] }
+        currency: { type: string, enum: [USD, GBP, UNI] }
         note: { type: string, maxLength: 280 }
 
     StructuredEta:

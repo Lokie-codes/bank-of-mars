@@ -31,10 +31,10 @@ export const INITIAL_BONDS_SNAPSHOT: BondsSnapshot = {
       id: 'olympus-s4',
       issuer: 'Olympus Mons Municipal Bond',
       series: 'Series IV · Atmospheric Dome Expansion',
-      description: 'Backed by Meridianis municipal oxygen & thermal utility revenues. Quarterly MRS coupon.',
+      description: 'Backed by Meridianis municipal oxygen & thermal utility revenues. Quarterly UNI coupon.',
       apyBasisPoints: 640,
       maturitySol: 'MSD 62140',
-      minPrincipalMinor: 100_000n, // 1,000.00 MRS
+      minPrincipalMinor: 100_000n, // 1,000.00 UNI
     },
     {
       id: 'valles-s2',
@@ -43,7 +43,7 @@ export const INITIAL_BONDS_SNAPSHOT: BondsSnapshot = {
       description: 'Senior secured infrastructure notes for canyon ore & water-ice freight lines.',
       apyBasisPoints: 585,
       maturitySol: 'MSD 61920',
-      minPrincipalMinor: 250_000n, // 2,500.00 MRS
+      minPrincipalMinor: 250_000n, // 2,500.00 UNI
     },
   ],
   holdings: [
@@ -52,14 +52,14 @@ export const INITIAL_BONDS_SNAPSHOT: BondsSnapshot = {
       issuance: 'Olympus Mons Municipal · Series III',
       couponBasisPoints: 640,
       maturitySol: 'MSD 61510',
-      principalMinor: 4_000_000n, // 40,000.00 MRS
+      principalMinor: 4_000_000n, // 40,000.00 UNI
     },
     {
       id: 'hold-jezero-water',
       issuance: 'Jezero Water Reclamation Trust',
       couponBasisPoints: 582,
       maturitySol: 'MSD 61180',
-      principalMinor: 2_450_000n, // 24,500.00 MRS
+      principalMinor: 2_450_000n, // 24,500.00 UNI
     },
   ],
 };

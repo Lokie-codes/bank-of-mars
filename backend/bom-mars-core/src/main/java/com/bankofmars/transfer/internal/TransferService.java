@@ -234,12 +234,12 @@ public class TransferService {
         // Compensating release of gross clearing funds
         if ("MARS_TO_EARTH".equals(existing.direction()) && existing.fromAccountId() != null) {
             UUID clrOut = systemAccounts.resolveShardedAccountId(
-                    "MRS-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "MRS", transferId);
+                    "UNI-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "UNI", transferId);
             List<JournalLeg> legs = new ArrayList<>();
-            legs.add(new JournalLeg(clrOut, LedgerSide.DEBIT, existing.amountMinor(), Currency.MRS));
+            legs.add(new JournalLeg(clrOut, LedgerSide.DEBIT, existing.amountMinor(), Currency.UNI));
             addFeeDebitIfPositive(legs, transferId, existing.feeMinor());
             legs.add(new JournalLeg(existing.fromAccountId(), LedgerSide.CREDIT,
-                    Math.addExact(existing.amountMinor(), existing.feeMinor()), Currency.MRS));
+                    Math.addExact(existing.amountMinor(), existing.feeMinor()), Currency.UNI));
             journalPoster.postJournal(UUID.randomUUID(), transferId, "REVERSAL", transferId, vd, now, legs);
         }
 
@@ -280,7 +280,7 @@ public class TransferService {
                             reversal_of, settled_at, created_at, updated_at
                         ) VALUES (
                             :id, :uid, 'MARS_TO_MARS', 'REVERSAL', 'SETTLED',
-                            :fromId, :toId, :amt, :fee, 'MRS',
+                            :fromId, :toId, :amt, :fee, 'UNI',
                             :vd, :msd, :rule, :idem,
                             :revOf, :now, :now, :now
                         )
@@ -300,10 +300,10 @@ public class TransferService {
                 .update();
 
         List<JournalLeg> legs = new ArrayList<>();
-        legs.add(new JournalLeg(existing.toAccountId(), LedgerSide.DEBIT, existing.amountMinor(), Currency.MRS));
+        legs.add(new JournalLeg(existing.toAccountId(), LedgerSide.DEBIT, existing.amountMinor(), Currency.UNI));
         addFeeDebitIfPositive(legs, transferId, existing.feeMinor());
         legs.add(new JournalLeg(existing.fromAccountId(), LedgerSide.CREDIT,
-                Math.addExact(existing.amountMinor(), existing.feeMinor()), Currency.MRS));
+                Math.addExact(existing.amountMinor(), existing.feeMinor()), Currency.UNI));
         journalPoster.postJournal(UUID.randomUUID(), revId, "REVERSAL", transferId, vd, now, legs);
 
         jdbc.sql("UPDATE transfers SET status = 'REVERSED', updated_at = :now WHERE id = :id")
@@ -368,7 +368,7 @@ public class TransferService {
                             settled_at, created_at, updated_at
                         ) VALUES (
                             :id, :uid, 'MARS_TO_MARS', 'INTERNAL', 'SETTLED',
-                            :fromId, :toId, :amt, :fee, 'MRS',
+                            :fromId, :toId, :amt, :fee, 'UNI',
                             :vd, :msd, :rule, :idem,
                             :now, :now, :now
                         )
@@ -389,18 +389,18 @@ public class TransferService {
         screenAtCreationOrThrow(transferId, principal.userId(), toAccountId.toString(), now);
 
         List<JournalLeg> legs = new ArrayList<>();
-        legs.add(new JournalLeg(fromAccountId, LedgerSide.DEBIT, totalDebit, Currency.MRS));
-        legs.add(new JournalLeg(toAccountId, LedgerSide.CREDIT, amountMinor, Currency.MRS));
+        legs.add(new JournalLeg(fromAccountId, LedgerSide.DEBIT, totalDebit, Currency.UNI));
+        legs.add(new JournalLeg(toAccountId, LedgerSide.CREDIT, amountMinor, Currency.UNI));
         addFeeCreditIfPositive(legs, transferId, feeMinor);
         journalPoster.postJournal(UUID.randomUUID(), transferId, "TRANSFER", transferId, valueDate, now, legs);
 
         recordSideEffects(transferId, principal.userId(), "MARS_TO_MARS", "SETTLED", "transfer.settled",
                 "TRANSFER_M2M_SETTLED", Map.of("status", "SETTLED", "amountMinor", amountMinor, "feeMinor", feeMinor),
-                "Local Mars-to-Mars instant transfer", note, "MRS", feeMinor, valueDate.msdValueDate(), now);
+                "Local Mars-to-Mars instant transfer", note, "UNI", feeMinor, valueDate.msdValueDate(), now);
 
         TransferDto dto = new TransferDto(
                 transferId, "MARS_TO_MARS", "SETTLED", fromAccountId, toAccountId, null,
-                amountMinor, feeMinor, "MRS", amountMinor, "MRS", "1.00000000",
+                amountMinor, feeMinor, "UNI", amountMinor, "UNI", "1.00000000",
                 valueDate.earthDate().toString(), valueDate.msdValueDate(), null, null, null, now, now);
         LOG.info("Settled instant M2M transfer={} amountMinor={} feeMinor={}", transferId, amountMinor, feeMinor);
         return new HttpPayload<>(201, dto);
@@ -440,7 +440,7 @@ public class TransferService {
                         ) VALUES (
                             :id, :uid, 'MARS_TO_EARTH', 'INTERPLANETARY', 'QUEUED_FOR_EARTH',
                             :fromId, :token, :masked, :quoteId,
-                            :amt, :fee, 'MRS',
+                            :amt, :fee, 'UNI',
                             :settleAmt, :settleCurr, :fx,
                             :vd, :msd, :rule, :idem,
                             :shareHash, :etaUtc, :etaMsd, :cancelUntil,
@@ -473,10 +473,10 @@ public class TransferService {
 
         // Gross clearing leg: DR Sender, CR EARTH_CLEARING_OUT, CR FEE_INCOME (ADR-004)
         UUID clrOut = systemAccounts.resolveShardedAccountId(
-                "MRS-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "MRS", transferId);
+                "UNI-SYS-EARTH-CLR-OUT", "EARTH_CLEARING_OUT", "UNI", transferId);
         List<JournalLeg> legs = new ArrayList<>();
-        legs.add(new JournalLeg(fromAccountId, LedgerSide.DEBIT, totalDebit, Currency.MRS));
-        legs.add(new JournalLeg(clrOut, LedgerSide.CREDIT, amountMinor, Currency.MRS));
+        legs.add(new JournalLeg(fromAccountId, LedgerSide.DEBIT, totalDebit, Currency.UNI));
+        legs.add(new JournalLeg(clrOut, LedgerSide.CREDIT, amountMinor, Currency.UNI));
         addFeeCreditIfPositive(legs, transferId, feeMinor);
         journalPoster.postJournal(UUID.randomUUID(), transferId, "TRANSFER", transferId, valueDate, now, legs);
 
@@ -484,11 +484,11 @@ public class TransferService {
 
         recordSideEffects(transferId, principal.userId(), "MARS_TO_EARTH", "QUEUED_FOR_EARTH", "transfer.queued",
                 "TRANSFER_M2E_QUEUED", Map.of("status", "QUEUED_FOR_EARTH", "amountMinor", amountMinor),
-                "Mars-to-Earth transfer queued for async settlement", note, "MRS", feeMinor, valueDate.msdValueDate(), now);
+                "Mars-to-Earth transfer queued for async settlement", note, "UNI", feeMinor, valueDate.msdValueDate(), now);
 
         TransferDto dto = new TransferDto(
                 transferId, "MARS_TO_EARTH", "QUEUED_FOR_EARTH", fromAccountId, null, masked,
-                amountMinor, feeMinor, "MRS", quote.settlementMinor(), quote.targetCurrency(), quote.fxRate(),
+                amountMinor, feeMinor, "UNI", quote.settlementMinor(), quote.targetCurrency(), quote.fxRate(),
                 valueDate.earthDate().toString(), valueDate.msdValueDate(), cancelUntil,
                 buildEta(quote, cutoff), null, now, null);
         LOG.info("Queued M2E transfer={} amountMinor={} feeMinor={}", transferId, amountMinor, feeMinor);
@@ -557,13 +557,13 @@ public class TransferService {
 
         screenAtCreationOrThrow(transferId, principal.userId(), toAccountId.toString(), now);
 
-        // Record inbound obligation in gross EARTH_CLEARING_IN (DR RESERVE_BACKING_MRS, CR EARTH_CLEARING_IN)
-        UUID reserveMrs = systemAccounts.resolveSystemAccountId("RESERVE_BACKING_MRS", "MRS");
+        // Record inbound obligation in gross EARTH_CLEARING_IN (DR RESERVE_BACKING_UNI, CR EARTH_CLEARING_IN)
+        UUID reserveUni = systemAccounts.resolveSystemAccountId("RESERVE_BACKING_UNI", "UNI");
         UUID clrIn = systemAccounts.resolveShardedAccountId(
-                "MRS-SYS-EARTH-CLR-IN", "EARTH_CLEARING_IN", "MRS", transferId);
+                "UNI-SYS-EARTH-CLR-IN", "EARTH_CLEARING_IN", "UNI", transferId);
         journalPoster.postJournal(UUID.randomUUID(), transferId, "TRANSFER", transferId, valueDate, now, List.of(
-                new JournalLeg(reserveMrs, LedgerSide.DEBIT, quote.settlementMinor(), Currency.MRS),
-                new JournalLeg(clrIn, LedgerSide.CREDIT, quote.settlementMinor(), Currency.MRS)));
+                new JournalLeg(reserveUni, LedgerSide.DEBIT, quote.settlementMinor(), Currency.UNI),
+                new JournalLeg(clrIn, LedgerSide.CREDIT, quote.settlementMinor(), Currency.UNI)));
 
         insertEarthSettlement(transferId, "EARTH_TO_MARS", "bom-e2m-" + transferId, cancelUntil, eph, now);
 
@@ -624,16 +624,16 @@ public class TransferService {
     private void addFeeCreditIfPositive(List<JournalLeg> legs, UUID transferId, long feeMinor) {
         if (feeMinor > 0) {
             UUID feeAcct = systemAccounts.resolveShardedAccountId(
-                    "MRS-SYS-FEE-INCOME", "FEE_INCOME", "MRS", transferId);
-            legs.add(new JournalLeg(feeAcct, LedgerSide.CREDIT, feeMinor, Currency.MRS));
+                    "UNI-SYS-FEE-INCOME", "FEE_INCOME", "UNI", transferId);
+            legs.add(new JournalLeg(feeAcct, LedgerSide.CREDIT, feeMinor, Currency.UNI));
         }
     }
 
     private void addFeeDebitIfPositive(List<JournalLeg> legs, UUID transferId, long feeMinor) {
         if (feeMinor > 0) {
             UUID feeAcct = systemAccounts.resolveShardedAccountId(
-                    "MRS-SYS-FEE-INCOME", "FEE_INCOME", "MRS", transferId);
-            legs.add(new JournalLeg(feeAcct, LedgerSide.DEBIT, feeMinor, Currency.MRS));
+                    "UNI-SYS-FEE-INCOME", "FEE_INCOME", "UNI", transferId);
+            legs.add(new JournalLeg(feeAcct, LedgerSide.DEBIT, feeMinor, Currency.UNI));
         }
     }
 

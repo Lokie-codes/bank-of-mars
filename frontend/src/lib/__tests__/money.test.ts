@@ -6,7 +6,7 @@ import {
   formatMinorInput,
   minorToApiNumber,
   parseToMinor,
-  sumAccountsInMrsIndicative,
+  sumAccountsInUniIndicative,
   toMinorBigInt,
 } from '../money';
 
@@ -59,11 +59,11 @@ describe('money utilities (exact bigint minor units)', () => {
   });
 
   it('formats minor units with exact grouping, signs, and symbols', () => {
-    expect(formatMinor(9_245_018n, 'MRS')).toBe('92,450.18 MRS');
+    expect(formatMinor(9_245_018n, 'UNI')).toBe('92,450.18 UNI');
     expect(formatMinor(3_497_160n, 'USD', { showSymbol: true, showCode: false })).toBe('$34,971.60');
-    expect(formatMinor(-41_250n, 'MRS')).toBe('-412.50 MRS');
-    expect(formatMinor(684_000n, 'MRS', { showPlus: true })).toBe('+6,840.00 MRS');
-    expect(formatMinor(0n, 'MRS', { showPlus: true })).toBe('0.00 MRS');
+    expect(formatMinor(-41_250n, 'UNI')).toBe('-412.50 UNI');
+    expect(formatMinor(684_000n, 'UNI', { showPlus: true })).toBe('+6,840.00 UNI');
+    expect(formatMinor(0n, 'UNI', { showPlus: true })).toBe('0.00 UNI');
     expect(formatMinor(5n, 'GBP', { showSymbol: true })).toBe('£0.05 GBP');
   });
 
@@ -83,7 +83,7 @@ describe('money utilities (exact bigint minor units)', () => {
     expect(formatFxRate('invalid', 4)).toBe('invalid');
   });
 
-  it('converts GBP to MRS using exact HALF_EVEN banker rounding across ties and negatives', () => {
+  it('converts GBP to UNI using exact HALF_EVEN banker rounding across ties and negatives', () => {
     expect(convertMinorIndicative(10_000n, '1.27000000')).toBe(12_700n);
     // Positive exact half ties round to nearest even integer
     expect(convertMinorIndicative(1n, '1.50000000')).toBe(2n);
@@ -104,9 +104,9 @@ describe('money utilities (exact bigint minor units)', () => {
     expect(convertMinorIndicative(500n, 'bad-rate')).toBe(500n);
   });
 
-  it('sums multi-currency accounts in MRS without floating-point drift', () => {
-    const total = sumAccountsInMrsIndicative([
-      { balanceMinor: 10, currency: 'MRS' },
+  it('sums multi-currency accounts in UNI without floating-point drift', () => {
+    const total = sumAccountsInUniIndicative([
+      { balanceMinor: 10, currency: 'UNI' },
       { balanceMinor: 20, currency: 'USD' },
       { balanceMinor: 1000, currency: 'GBP' },
     ]);
