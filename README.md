@@ -8,7 +8,7 @@
 [![Frontend CI](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/Lokie-codes/bank-of-mars/actions/workflows/frontend-ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-56423C?style=flat-square)](LICENSE)
 
-[**Live Demo**](https://bank-of-mars.vercel.app) · [**Design (Stitch)**](https://stitch.google.com/projects/5500838534077821192) · [**OpenAPI Spec**](docs/api/openapi.yaml) · [**ADRs**](docs/adr/README.md) · [**Docs**](#documentation)
+[**Live Demo**](https://bank-of-mars.vercel.app) · [**Design (Figma)**](https://www.figma.com/design/Oqa2jSaXvl4YkMEa6iwnJG) · [**OpenAPI Spec**](docs/api/openapi.yaml) · [**ADRs**](docs/adr/README.md) · [**Docs**](#documentation)
 
 <br />
 
