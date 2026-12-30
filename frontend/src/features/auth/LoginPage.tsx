@@ -19,6 +19,24 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required.'),
 });
 
+const DEMO_PERSONAS = [
+  {
+    email: 'aria.vance@gale.mars',
+    badge: 'MARS · CUSTOMER',
+    summary: 'Gale Colony · 125,000 UNI (Checking & Savings) · USD funding',
+  },
+  {
+    email: 'elena.rossi@london.earth',
+    badge: 'EARTH · CUSTOMER',
+    summary: 'London · 12,000 UNI · GBP & USD funding for Earth→Mars transfers',
+  },
+  {
+    email: 'admin@bankofmars.local',
+    badge: 'ADMIN · OPS · AUDITOR',
+    summary: 'Full privileges · 50,000 UNI reserve account',
+  },
+] as const;
+
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
@@ -38,6 +56,7 @@ export function LoginPage() {
       password: IS_DEMO_MODE ? 'MarsDemoPass!2026' : '',
     },
   });
+  const selectedEmail = form.watch('email').trim().toLowerCase();
 
   useEffect(() => {
     if (lockSeconds <= 0) return;
@@ -97,12 +116,42 @@ export function LoginPage() {
 
           {IS_DEMO_MODE ? (
             <AlertBanner tone="warning" title="Interactive Static Demo">
-              Running with an in-browser simulated Mars Core API. Sign in with any password as{' '}
-              <span className="font-mono">aria.vance@gale.mars</span>,{' '}
-              <span className="font-mono">kael.thorne@hellas.mars</span>,{' '}
-              <span className="font-mono">elena.rossi@london.earth</span>,{' '}
-              <span className="font-mono">ops@bankofmars.local</span>, or{' '}
-              <span className="font-mono">admin@bankofmars.local</span>.
+              <div className="flex flex-col gap-2">
+                <p>
+                  Simulated in-browser Mars Core API (no backend required; any password works).
+                  Select a persona to autofill — state resets when you close the tab.
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  {DEMO_PERSONAS.map((persona) => {
+                    const active = selectedEmail === persona.email;
+                    return (
+                      <button
+                        key={persona.email}
+                        type="button"
+                        onClick={() => {
+                          form.setValue('email', persona.email, { shouldValidate: true });
+                          if (!form.getValues('password')) {
+                            form.setValue('password', 'MarsDemoPass!2026', { shouldValidate: true });
+                          }
+                        }}
+                        className={`flex flex-col gap-0.5 rounded-sm border px-2.5 py-1.5 text-left transition-colors bom-focus ${
+                          active
+                            ? 'border-primary bg-surface-high text-on-surface'
+                            : 'border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline hover:text-on-surface'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-mono-sm text-on-surface">{persona.email}</span>
+                          <span className="font-mono text-[10px] tracking-wider text-on-surface-variant">
+                            {persona.badge}
+                          </span>
+                        </div>
+                        <span className="text-[12px] text-on-surface-variant">{persona.summary}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </AlertBanner>
           ) : null}
 
