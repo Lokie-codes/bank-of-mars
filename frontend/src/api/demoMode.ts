@@ -29,9 +29,17 @@ const DEMO_USERS: CurrentUser[] = [
     status: 'ACTIVE',
   },
   {
+    userId: '2520643b-14f3-413c-b5cb-a7c5a18a0484',
+    email: 'ops@bankofmars.local',
+    roles: ['OPS', 'CUSTOMER'],
+    residence: 'MARS',
+    colonyCode: 'OLYMPUS',
+    status: 'ACTIVE',
+  },
+  {
     userId: '2520643b-14f3-413c-b5cb-a7c5a18a0485',
     email: 'admin@bankofmars.local',
-    roles: ['ADMIN', 'OPS', 'AUDITOR', 'CUSTOMER'],
+    roles: ['ADMIN', 'AUDITOR', 'CUSTOMER'],
     residence: 'MARS',
     colonyCode: 'GALE',
     status: 'ACTIVE',
@@ -104,6 +112,17 @@ let demoAccounts: DemoAccount[] = [
     currency: 'UNI',
     status: 'ACTIVE',
     balanceMinor: 2_500_000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111104',
+    ownerEmail: 'ops@bankofmars.local',
+    accountNumber: 'UNI-OLYMPUS-OPS-0001',
+    type: 'CHECKING',
+    accountClass: 'LIABILITY',
+    normalSide: 'CREDIT',
+    currency: 'UNI',
+    status: 'ACTIVE',
+    balanceMinor: 500_000,
   },
   {
     id: '11111111-1111-4111-8111-111111111105',
@@ -226,6 +245,20 @@ const demoLedger: Record<string, LedgerEntry[]> = {
       sourceType: 'ISSUANCE',
       side: 'CREDIT',
       amountMinor: 2_500_000,
+      currency: 'UNI',
+      valueDate: new Date().toISOString().slice(0, 10),
+      msdValueDate: Math.floor(calcMsd()),
+      createdAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    },
+  ],
+  '11111111-1111-4111-8111-111111111104': [
+    {
+      id: '33333333-3333-4333-8333-333333330004',
+      sequence: 9184,
+      journalId: '44444444-4444-4444-8444-444444440004',
+      sourceType: 'ISSUANCE',
+      side: 'CREDIT',
+      amountMinor: 500_000,
       currency: 'UNI',
       valueDate: new Date().toISOString().slice(0, 10),
       msdValueDate: Math.floor(calcMsd()),
@@ -388,7 +421,7 @@ export async function handleDemoRequest<T>(
       throw new BomApiError({
         status: 401,
         code: 'UNAUTHORIZED',
-        message: 'Unknown demo user. Choose aria.vance@gale.mars, elena.rossi@london.earth, or admin@bankofmars.local.',
+        message: 'Unknown demo user. Choose aria.vance@gale.mars, elena.rossi@london.earth, ops@bankofmars.local, or admin@bankofmars.local.',
       });
     }
     setActiveDemoUser(matched.email);

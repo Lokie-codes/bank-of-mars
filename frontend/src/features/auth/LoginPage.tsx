@@ -31,9 +31,14 @@ const DEMO_PERSONAS = [
     summary: 'London · 12,000 UNI · GBP & USD funding for Earth→Mars transfers',
   },
   {
+    email: 'ops@bankofmars.local',
+    badge: 'MARS · OPS',
+    summary: 'Olympus · 5,000 UNI · Queue, DLQ & reconciliation operations',
+  },
+  {
     email: 'admin@bankofmars.local',
-    badge: 'ADMIN · OPS · AUDITOR',
-    summary: 'Full privileges · 50,000 UNI reserve account',
+    badge: 'ADMIN · AUDITOR',
+    summary: 'Key rotation & read-only audit · 50,000 UNI reserve account',
   },
 ] as const;
 

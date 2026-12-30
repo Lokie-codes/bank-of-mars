@@ -103,7 +103,7 @@ public class DevDemoDataSeeder implements ApplicationRunner {
         UUID kaelId = createUser(DEMO_CUSTOMER_2_EMAIL, "+14155550102", DEMO_CUSTOMER_PW, "MARS", "HELLAS", List.of("CUSTOMER"), now);
         UUID elenaId = createUser(DEMO_EARTH_CUSTOMER_EMAIL, "+442079460105", DEMO_CUSTOMER_PW, "EARTH", null, List.of("CUSTOMER"), now);
         UUID opsId = createUser(DEMO_OPS_EMAIL, "+14155550103", DEMO_OPS_PW, "MARS", "OLYMPUS", List.of("OPS", "CUSTOMER"), now);
-        UUID adminId = createUser(DEMO_ADMIN_EMAIL, "+14155550104", DEMO_ADMIN_PW, "MARS", "GALE", List.of("ADMIN", "OPS", "AUDITOR", "CUSTOMER"), now);
+        UUID adminId = createUser(DEMO_ADMIN_EMAIL, "+14155550104", DEMO_ADMIN_PW, "MARS", "GALE", List.of("ADMIN", "AUDITOR", "CUSTOMER"), now);
 
         // 2. Seed customer accounts & initial balanced issuance journals (DR ISSUANCE? No: ISSUANCE is CREDIT-normal;
         //    use RESERVE_BACKING_UNI (ASSET/DEBIT) DEBIT -> Customer CHECKING/SAVINGS (LIABILITY/CREDIT))
